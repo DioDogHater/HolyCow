@@ -36,36 +36,13 @@ void print_numbers(...count){
         vargs += 8;
         c = ',';
     }
-    print_char('\n');
+    putchar('\n');
 }
 
 int main(uint argc, char** argv){
     println("Hello world!");
 
     // This is a demo of all format specifiers available
-    // To find out more, check out /std/stdlib.hhc
-
-    // %A lets you align the cursor to be n characters after
-    // the start of the line
-    // Use %*A to replace spaces with another char
-    println("%A5 chars%A20 chars", 5, 20);
-
-    // %[ ... %L / %R lets you align text left / right for a certain space
-    // Aligning left fills the gap after the text
-    // Aligning right moves the text and fills the hole with spaces
-    // Use %*L / %*R to replace spaces with another char
-    println("[%[Aligned left%L]", 20);
-    println("[%[Aligned right%R]", 20);
-
-    // %[ ... %C lets you center text
-    // Use %*C to replace spaces with another char
-    println("[%[Centered%C]", 20);
-
-    // %[ ... %T / %*T lets you truncate text
-    // It lets you cut the text if it's too long to a certain length
-    // %T cuts at the end, but %*T cuts at the start
-    println("%[This is way too long and I want it short%T", 20);
-    println("%[This is way too long and I want it short%*T", 20);
 
     // Print a null terminated string
     println("string:            \"%s\"", "HolyCow!");
@@ -112,6 +89,6 @@ int main(uint argc, char** argv){
     // Print a floating point number
     // Use %*f to choose how many digits to print
     println("float:              %f", -16.2126);
-    println("float (n digits):   %*f", 6, -16.212635);
+    println("float (n digits):   %*f", 3, -16.212635);
     println("float (auto):       %g", -16.212635);
 }

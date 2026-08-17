@@ -1,4 +1,4 @@
-#include "../stdlib.hcw"
+#include "stdlib.hcw"
 
 constexpr int MAX_EXCEPTIONS = 64;
 
@@ -16,11 +16,11 @@ void __exception_push(){
         error("Max try ... catch limit of %i reached!", MAX_EXCEPTIONS);
     exception* except = &__exception_buff[__exception_idx++];
     @asm(rax,
-    "mov QWORD [@0], rax
-    mov QWORD [@1], rdx
-    mov QWORD [@2], rsp
-    add QWORD [@2], 32",
-    &except.jmp, &except.rbp, &except.rsp);
+         "mov QWORD [@0], rax
+         mov QWORD [@1], rdx
+         mov QWORD [@2], rsp
+         add QWORD [@2], 32",
+         &except.jmp, &except.rbp, &except.rsp);
 }
 
 void __exception_pop(){
@@ -38,8 +38,8 @@ void __exception_throw(){
     except = &__exception_buff[--__exception_idx];
 
     @asm(
-    "mov rsp, @0
-    mov rbp, @1
-    jmp @2",
-    except.rsp, except.rbp, except.jmp);
+        "mov rsp, @0
+        mov rbp, @1
+        jmp @2",
+         except.rsp, except.rbp, except.jmp);
 }

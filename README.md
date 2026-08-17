@@ -25,6 +25,15 @@ cmake --build ./build
 ```
 You can then run `./build/hcc` or `.\build\hcc.exe`
 <br></br>
+# Installing
+You can also install the HolyCow compiler
+system wide for your user:
+- Linux &rarr; `sudo cmake --build ./build --target install`
+- Windows &rarr; `cmake --build ./build --target install`
+
+This will install the `hcc` executable on your system in either
+`/usr/local/bin/hcc` or `C:\Program Files\HolyCowCompiler\hcc.exe`
+<br></br>
 # Language Docs
 I am currently writing detailed documentation of my language. I will add it to the repository when it will be decent / complete enough.\
 *For now, reading the example programs is good enough to learn most features of the language.*

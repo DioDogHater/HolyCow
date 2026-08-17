@@ -76,12 +76,11 @@ uint fibo_iterative(int n){
 
 int main(uint argc, char** argv){
     // Ask for input
-    print_str("This program calculates the nth fibonacci number.\nPlease enter n: ");
+    print("This program calculates the nth fibonacci number.\nPlease enter n: ");
 
     // Get input
-    char buffer[32];
-    uint len = input(buffer, 32);
-    int n = string_to_int(buffer, len);
+    int n;
+    scanf("%ld", &n);
 
     // Verify input
     if(n < 0)

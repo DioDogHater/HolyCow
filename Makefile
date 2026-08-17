@@ -3,15 +3,12 @@
 
 ifeq ($(OS),Windows_NT)
 	HCC := .\build\hcc.exe
-	# For now, STDLIB will be the linux standard library even in Windows
-	STDLIB := std/linux/stdlib.cow std/linux/linux.cow std/linux/memalloc.cow
-	EXCEPTION := std/linux/exception.cow
+	STDLIB := std\stdlib.o std\exception.o
 	LIBRAYLIB := libraylib_win64.a
 	EXT := .exe
 else
 	HCC := ./build/hcc
-	STDLIB := std/linux/stdlib.cow std/linux/linux.cow std/linux/memalloc.cow
-	EXCEPTION := std/linux/exception.cow
+	STDLIB := std/stdlib.o std/exception.o
 	LIBRAYLIB := libraylib_linux_x64.a
 	EXT :=
 endif
@@ -38,15 +35,16 @@ list:
 $(all_projects): %: $(build)/%$(EXT)
 	$<
 
-$(raylib_execs): $(build)/%$(EXT): $(src)/%.cow $(HCC)
+$(raylib_execs): $(build)/%$(EXT): $(src)/%.cow $(STDLIB) $(HCC)
 	$(HCC) -c $(HCC_FLAGS) $< -o $@
-	$(CC) -no-pie -nostdlib $@.o -o $@ -Lprograms/raylib -l:$(LIBRAYLIB) -lc -lm
+	$(CC) -no-pie -nostdlib $@.o $(STDLIB) -o $@ -Lprograms/raylib -l:$(LIBRAYLIB) -lc -lm
 
-$(stdlib_execs): $(build)/%$(EXT): $(src)/%.cow std/stdlib.o std/exception.o std/stdlib.hcw $(HCC)
-	$(HCC) $(HCC_FLAGS) $< -o $@ -lstd/stdlib.o,std/exception.o
+$(stdlib_execs): $(build)/%$(EXT): $(src)/%.cow $(STDLIB) $(HCC)
+	$(HCC) -c $(HCC_FLAGS) $< -o $@
+	$(CC) -no-pie -nostdlib $@.o $(STDLIB) -o $@ -lc -lm
 
-std/stdlib.o: $(STDLIB) std/stdlib.hcw $(HCC)
+std/stdlib.o: std/stdlib.cow std/stdlib.hcw $(HCC)
 	$(HCC) -s $(HCC_FLAGS) $< -o std/stdlib
 
-std/exception.o: $(EXCEPTION) $(HCC)
+std/exception.o: std/exception.cow $(HCC)
 	$(HCC) -s $(HCC_FLAGS) $< -o std/exception

@@ -4,3 +4,4 @@
 #define size_t uint64
 #define ssize_t int64
 
+int main(uint argc, char** argv);

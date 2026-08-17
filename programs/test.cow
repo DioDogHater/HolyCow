@@ -1,42 +1,7 @@
 #include "../std/stdlib.hcw"
-#include "../std/linux/unistd.hcw"
+#include "../libc/linux/unistd.hcw"
 
 double FP_PRECISION = 0.0001;
-
-// Prints a frame around lines of text (with a title)
-void frame(char* title = "", ...count){
-    // Variable arguments (should all be strings)
-    char** vargs = (char**) VARGS;
-
-    // Length of longest string in frame
-    uint max_len = strlen(title);
-
-    // Measure each string's length
-    uint i = 0;
-    repeat(count){
-        uint len = strlen(vargs[i]);
-        if(len > max_len)
-            max_len = len;
-        i++;
-    }
-
-    // Add 4 characters of padding (2 on both sides)
-    max_len += 4;
-
-    // Print top of frame
-    if(*title == 0)
-        println("+%*c+", max_len, '-');
-    // If there's a title, print it centered at the top
-    else
-        println("+%[ %s %*C+", title, max_len, '-');
-    // Print each line of the frame
-    repeat(count){
-        println("|%[ %s%L|", *vargs, max_len);
-        vargs += 8;
-    }
-    // Print bottom of the frame
-    println("+%*c+", max_len, '-');
-}
 
 variant msg_data {
     char* text;
@@ -224,15 +189,13 @@ class iostream {
 iostream cout;
 
 int main(uint argc, char** argv){
-    double pi = PI;
+    double pi = M_PI;
     double almost_pi = 3.14153;
 
     int arr[10] = [5, 2, 1, 6, 8];
 
     if(pi ~= almost_pi)
         println("%*f ~= %*f ± %f", 10, pi, 10, almost_pi, FP_PRECISION);
-
-    frame("Foo tierlist", "1. Foo", "2. Bar", "3. Foo-bar");
 
     test a = test{6, , test2{"Hello world!", "Foo bar"}};
     test.print(a);
@@ -267,10 +230,10 @@ int main(uint argc, char** argv){
     vector ints = vector.new(sizeof(int));
 
     x = 5;
-    ints.pushback(&x);
+    ints.append(&x);
 
     x = 10;
-    ints.pushback(&x);
+    ints.append(&x);
 
     print_int_vector(&ints);
 

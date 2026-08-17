@@ -1,3 +1,6 @@
+#include "../defs.hcw"
+#include "unistd.hcw"
+
 /*
  * Types
  */
@@ -69,9 +72,8 @@ struct sockaddr_in {
     char    sin_zero[8];                  /* unused */
 }
 
-int socket(int domain, int type, int protocol);
-int connect(int fd, sockaddr* uservaddr, int addrlen);
-int accept(int fd, sockaddr* upeer_sockaddr, int* upeer_addrlen);
-int bind(int fd, sockaddr* umyaddr, int addrlen);
-int listen(int fd, int backlog);
-int close(int fd);
+LIBC_FUNC int32 socket(int32 domain, int32 type, int32 protocol);
+LIBC_FUNC int32 connect(int32 fd, sockaddr* uservaddr, int64 addrlen);
+LIBC_FUNC int32 accept(int32 fd, sockaddr* upeer_sockaddr, int64* upeer_addrlen);
+LIBC_FUNC int32 bind(int32 fd, sockaddr* umyaddr, int64 addrlen);
+LIBC_FUNC int32 listen(int32 fd, int32 backlog);

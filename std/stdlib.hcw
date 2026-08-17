@@ -1,54 +1,39 @@
-// Prototype declaration of the main entry point
-int main(uint argc, char** argv);
+#include "../libc/stdio.hcw"
+#include "../libc/stdlib.hcw"
+#include "../libc/string.hcw"
+#include "../libc/math.hcw"
 
 enum STDError {
     FileError   = 0,
     FormatError = 1,
     InvalidArg  = 2,
-    IndexError  = 3,
-    MaxMemory   = 4,
-    FreeError   = 5,
-    InputError  = 6
+    IndexError  = 3
 }
 
-enum Buffering {
-    full,
-    line,
-    none
-}
-
-enum File {
-    write       = 0x01,
-    read        = 0x02,
-    read_write  = 0x03,
-    append      = 0x04
-}
-
-class File {
-    // Members are not included due to
-    // OS specific implementation
-    void write(uint8* src, uint sz);
-    int read(uint8* dest, uint sz);
-
+class FILE {
+    // Print into the file
     void print(char* fmt, ...);
-    void println(char* fmt = "", ...);
+    // Print into the file with a newline at the end
+    void println(char* fmt, ...);
 
-    void set_buffering(uint mode);
-    uint get_buffering();
-    void set_buffer(uint8* buff, uint buff_size);
-    void flush();
+    // Read bytes from the file
+    // Returns the number of bytes read
+    // Throws STDError.FileError on failure
+    int read(void* dest, uint size);
+    // Write bytes in the file
+    // Returns the number of bytes written
+    // Throws STDError.FileError on failure
+    int write(void* data, uint size);
+
+    // Returns NULL.
+    // Usage: `file = file.close()`
+    FILE* close();
 }
 
-module File extern {
-    // Open a file using file path and file flags
-    File* open(char* filepath, uint mode = File.read);
-    // Closes file f and returns NULL
-    File* close(File* f);
+module FILE extern {
+  // Throws an exception if file did not open
+  FILE* open(char* path, char* modes);
 }
-
-#define STDOUT_BUFF_SZ 4096
-extern File* stdout;
-extern File* stdin;
 
 // ================ Macros ====================
 
@@ -56,12 +41,6 @@ extern File* stdin;
 #define NULL (void*) 0
 // Array to variable arguments
 #define VARGS &@varg_start
-// standard input stream (file descriptor)
-#define STDIN  0
-// standard output stream (file descriptor)
-#define STDOUT 1
-// standard error stream (file descriptor)
-#define STDERR 2
 // Min / max values for int type
 #define INT_MIN 0x8000000000000000
 #define INT_MAX 0x7FFFFFFFFFFFFFFF
@@ -70,12 +49,9 @@ extern File* stdin;
 #define UINT_MAX 0xFFFFFFFFFFFFFFFF
 
 // ========== Miscelaneous utilities ===========
+
 // Get absolute (positive) integer number
 int absi(int x);
-// Get absolute (positive) doubleing point number
-double absf(double x);
-// Randomize memory
-void random(void* data, uint size);
 // Get a random int from min to max
 int randint(int min, int max);
 // Check if character is alphabetic
@@ -93,94 +69,55 @@ char to_lower(char c);
 // Makes character uppercase
 char to_upper(char c);
 
-// ======= Floating point arithmetic ===========
-
-enum Rounding {
-    round = 0x00,   // round (closest)
-    floor = 0x04,   // floor (round down)
-    ceil = 0x08,    // ceiling (round up)
-    trunc = 0x0C    // truncate (cut decimals)
-}
-// Set the rounding to a specific mode for future operations
-void set_rounding(uint8 mode = Rounding.trunc);
-// Square root
-double sqrt(double x);
-// x to the power p (exponentiation)
-double pow(double x, double p);
-// Logarithm
-double log(double x);
-
-#define PI 3.14159265359
-#define E  2.71828182845
-// Sine function
-double sin(double x);
-// Cosine function
-double cos(double x);
-// Tangent function
-double tan(double x);
-// Arctangent function (with quadrant checking)
-// Returns the angle between x+ axis and the point (x, y)
-double atan2(double y, double x);
-
-// Rounding
-double round(double x);
-double floor(double x);
-double ceil(double x);
-double trunc(double x);
-
 // ========= Fixed point arithmetic ============
 
 #define fixed_t int32
 module fixed extern {
+    // Number of bits used for digits
     constexpr int precision = 15;
     constexpr int int_mask = 0xFFFF8000;
     constexpr int frac_mask = 0x00007FFF;
     constexpr int S = 1 << fixed.precision;
 
+    // Get the fixed point number for the integer provided
     fixed_t from_int(int x);
+    // Get the fixed point number for the float provided
     fixed_t from_float(double x);
+    // Parse the string and give the fixed point number represented
     fixed_t from_string(char* str, uint len = -1);
 
+    // Conversion to integer, truncated
     int to_int(fixed_t x);
+    // Conversion to floating point number
     double to_float(fixed_t x);
 
+    // Multiply fixed point numbers
     fixed_t mul(fixed_t a, fixed_t b);
+    // Divide fixed point numbers
     fixed_t div(fixed_t a, fixed_t b);
+    // Remainder of a / b
     fixed_t mod(fixed_t a, fixed_t b);
 }
 
 // ============ String operations ============
 
-// Set bytes in memory to a value
-void memset(void* mem, uint8 data, uint mem_size);
-// Copy memory from src to dest
-void memcpy(void* dest, void* src, uint mem_size);
-// Move memory from src to dest (copying without corrupting data)
-void memmove(void* dest, void* src, uint mem_size);
-// Get length of string
-uint strlen(char* str);
 // Find first occurence of character in string
 int strfind(char* str, char c, uint len = -1, bool reverse = false);
 // Find first occurence of a different character in string
 int strdfind(char* str, char c, uint len = -1, bool reverse = false);
-// Copy a string (returns the end of dest after copying)
-// len = length of dest string
-char* strcpy(char* dest, char* src, uint len = -1);
-// Compare strings
-// if s1 == s2, returns 0
-// if s1 != s2, return s1 - s2
-int8 strcmp(char* s1, char* s2, uint len = -1);
 // Check if strings are equal
 // Also checks if their length are equal
 bool strequal(char* s1, char* s2);
 
+// Heap allocated string
 class string {
     private @peek char* str = NULL;
     private @peek uint length = 0;
     private @peek uint offset = 0;
     private uint type = 0;
 
-    void print(File* f = stdout);
+    void print();
+    void fprint(FILE* f);
     string copy();
 
     // Non-destructive slicing of string
@@ -193,17 +130,22 @@ class string {
     // Find first different character
     int dfind(char c, bool reverse = false);
 
+    // strcmp, but with another string object
     int compare(string* str);
+    // Check if both strings are the same
     bool is_equal(string* str);
+    // Check if string is the same as a char*
     bool str_equal(char* str, uint len = -1);
 
     bool is_heap();
     bool is_shared();
+
+    // Free the memory held by the string
     void free();
 }
 
 module string extern {
-    // Keeps the string on stack
+    // Creates a new string without allocating memory
     string from_str(char* str, uint len = -1);
 
     // Shares a string with another string object
@@ -220,17 +162,6 @@ module string extern {
 }
 
 // ========== Terminal IO ==============
-// stdout buffering
-void flush_stdout();
-
-// Specific printing functions
-void print_str(char* str, uint len = -1, File* f = stdout);
-void print_char(char c, File* f = stdout);
-void print_decimal(int x, File* f = stdout);
-void print_udecimal(uint x, File* f = stdout);
-void print_hex(uint x, File* f = stdout);
-void print_fixed(fixed_t x, File* f = stdout);
-void print_double(double x, uint digits = 4, File* f = stdout);
 
 // Print formatted text
 // fmt is the string to format
@@ -289,109 +220,31 @@ void print_double(double x, uint digits = 4, File* f = stdout);
    Print n bytes from address p in hexadecimal, separated by slashes
     print("%*B", n, p);
 
- * %[, %L, %*L:
-   Align text between %[ and %L (or %*L) left to be at least n characters long
-   When using %L, spaces will be used to fill space
-   When using %*L, character c will be used to fill space
-   NOTE: Printing a newline between %[ and %L (or %*L) will cause undefined behavior
-    print("%[text to align%L", n);
-    print("%[text to align%L", n, c);
-
- * %[, %R, %*R:
-   Align text between %[ and %R (or %*R) right to be at least n characters long
-   When using %R, spaces will be used to fill space
-   When using %*R, character c will be used to fill space
-   NOTE: Printing a newline between %[ and %R (or %*R) will cause undefined behavior
-    print("%[text to align%R", n);
-    print("%[text to align%R", n, c);
-
- * %[, %C, %*C:
-   Align text between %[ and %C (or %*C) in the middle to be at least n characters long
-   When using %C, spaces will be used to fill space
-   When using %*C, character c will be used to fill space
-   NOTE: Printing a newline between %[ and %C (or %*C) will cause undefined behavior
-    print("%[text to center%C", n);
-    print("%[text to center%*C", n, c);
-
- * %[, %T, %*T:
-   Truncate text between %[ and %T (or %*T) to a length n
-   When using %T, text will be truncated at the end
-   When using %*T, text will be truncated at the end
-   NOTE: Printing a newline between %[ and %T (or %*T) will cause undefined behavior
-    print("%[text to truncate%T", n);
-    print("%[text to truncate%*T", n);
-
- * %A:
-   Align cursor to be n characters away from start of line
-   When using %A, spaces will be used to fill space
-   When using %*A, character c will be used to fill space
-    print("%A", n);
-    print("%*A", n, c);
-
  * %%:
    Print '%'
     print("%%");
  */
 
-// argv should be the array of arguments given to format the string
-void print_format(char* fmt, uint* argv, File* f = stdout);
+void print_format(char* fmt, uint* argv, FILE* f = stdout);
 void print(char* fmt, ...);
 void println(char* fmt = "", ...);
+
+void sprint_format(char* fmt, uint* argv, char* dest, uint len);
+void sprint(char* dest, uint len, char* fmt, ...);
+void sprintln(char* dest, uint len, char* fmt = "", ...);
 
 // Print an error message, then exit with EXIT_FAILURE
 void error(char* fmt = "error", ...);
 
 // Get user input from stdin
 uint input(char* buff, uint len);
+
 // Get a single character from stdin
 char input_char();
 
-// ===== Int <-> number conversion ======
-
-// Convert an int to a string
-// if filler != 0, filler will be used to fill to be len - 1 long
-char* int_to_string(int x, char* str, uint len, char filler = 0);
-
-// Convert a uint to a string
-// if filler != 0, filler will be used to fill to be len - 1 long
-char* uint_to_string(uint x, char* str, uint len, char filler = 0);
-
-// Reads a string and tries to parse an integer value (sign included)
-// Parses string and stops if it finds a non-numeric character
-int string_to_int(char* str, uint len = -1);
-
-// Reads a string and tries to parse a double value
-// Parses string and stops if it finds a non-numeric character
-double string_to_double(char* str, uint len = -1);
-
-
-// ======== Memory management =========
-
-constexpr int MAX_ALLOC = 1024 * 4096;      // 4 MB
-constexpr int MAX_HEAP = 64 * 1024 * 4096;  // 256 MB
-
-// Align an integer or address to align (bytes)
-uint _align(uint x, uint align);
-
-// Manually Allocate memory block of sz bytes
-void* malloc(uint sz);
-
-// Reallocates memory block given by ptr to be
-// sz bytes big. If ptr is NULL, will act like malloc
-void* realloc(void* ptr, uint sz);
-
-// Free a memory block given by ptr
-void free(void* ptr);
-
-// MEMORY MONITORING
-// Returns bytes of free heap memory left
-uint get_free_heap();
-
-// Returns bytes of allocated heap memory
-uint get_allocated_heap();
-
 // Vector class.
-// CAREFUL ! Pointers to elements in vectors will eventually become invalid!
+// Negative indexes = size - abs(index)
+// CAREFUL ! Adding an element might invalidate pointers provided by a vector.
 class vector {
     private void* mem = NULL;
     // Number of elements contained in vector
@@ -399,29 +252,32 @@ class vector {
     private uint capacity = 0;
     private uint data_size;
 
+    // Reserves new elements
     // Returns reserved memory block
     void* reserve(uint count);
-    // Also copies the vector's contents
+    // Creates a vector with contents copied
+    // The copied vector must also be freed
     vector copy();
 
     // Check if an index is in range [0, size]
     bool in_range(int index);
-    // Get an element with its index
+    // Get a temporary pointer to element
     void* at(int index);
     // Add an element at the end of the vector
-    void* pushback(void* elem);
+    // Returns temporary pointer to new element
+    void* append(void* elem);
     // Remove the element at the end of the vector
-    void popback();
+    void pop();
 
     // Append the contents of an array to the vector
     void append_arr(void* arr, uint count);
     // Append the contents of another vector into this vector
-    void append(vector* v);
+    void append_vector(vector* v);
 
     // Inserts an element anywhere in the vector
-    void* insert(uint index, void* elem);
+    void* insert(int index, void* elem);
     // Removes an element at any index in the vector
-    void remove(uint index);
+    void remove(int index);
 
     // Frees the vector's memory
     void free();
@@ -430,11 +286,10 @@ class vector {
 module vector extern {
     constexpr float growth_factor = 2.0;
     constexpr int init_size = 64;
+    // Creates an empty vector (with no capacity)
     vector empty(uint data_size);
+    // Creates a vector with a capacity already allocated
     vector new(uint data_size, uint capacity = vector.init_size);
+    // Copies the contents of an array in a new vector
     vector from_arr(uint data_size, void* arr, uint count);
 }
-
-#define EXIT_SUCCESS  0
-#define EXIT_FAILURE 1
-void exit(int code);

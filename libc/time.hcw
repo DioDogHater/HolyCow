@@ -1,0 +1,77 @@
+struct tm{
+	int32 tm_sec;
+	int32 tm_min;
+	int32 tm_hour;
+	int32 tm_mday;
+	int32 tm_mon;
+	int32 tm_year;
+	int32 tm_wday;
+	int32 tm_yday;
+	int32 tm_isdst;
+	int64 tm_gmtoff;
+	char* tm_zone;
+};
+
+struct timespec{
+	int64 tv_sec;
+	int64 tv_nsec;
+};
+
+struct itimerspec{
+	timespec it_interval;
+	timespec it_value;
+};
+
+struct sigevent;
+
+struct __locale_struct{
+	__locale_data __locale_data;
+	__locale_data* __locales[13];
+	uint16* __ctype_b;
+	int32* __ctype_tolower;
+	int32* __ctype_toupper;
+	char* __names[13];
+};
+
+
+#define pid_t int32
+#define TIME_UTC 1
+#define __isleap ( year ) ( ( year ) % 4 == 0 && ( ( year ) % 100 != 0 || ( year ) % 400 == 0 ) )
+
+extern char* __tzname[2];
+extern int32 __daylight;
+extern int64 __timezone;
+extern char* tzname[2];
+extern int32 daylight;
+extern int64 timezone;
+
+@cfunc int64 clock();
+@cfunc int64 time(int64* __timer);
+@cfunc double difftime(int64 __time1, int64 __time0);
+@cfunc int64 mktime(tm* __tp);
+@cfunc int32 strftime(char* __s, int32 __maxsize, char* __format, tm* __tp);
+@cfunc int32 strftime_l(char* __s, int32 __maxsize, char* __format, tm* __tp, __locale_struct* __loc);
+@cfunc tm* gmtime(int64* __timer);
+@cfunc tm* localtime(int64* __timer);
+@cfunc tm* gmtime_r(int64* __timer, tm* __tp);
+@cfunc tm* localtime_r(int64* __timer, tm* __tp);
+@cfunc char* asctime(tm* __tp);
+@cfunc char* ctime(int64* __timer);
+@cfunc char* asctime_r(tm* __tp, char* __buf);
+@cfunc char* ctime_r(int64* __timer, char* __buf);
+@cfunc void tzset();
+@cfunc int64 timegm(tm* __tp);
+@cfunc int64 timelocal(tm* __tp);
+@cfunc int32 dysize(int32 __year);
+@cfunc int32 nanosleep(timespec* __requested_time, timespec* __remaining);
+@cfunc int32 clock_getres(int32 __clock_id, timespec* __res);
+@cfunc int32 clock_gettime(int32 __clock_id, timespec* __tp);
+@cfunc int32 clock_settime(int32 __clock_id, timespec* __tp);
+@cfunc int32 clock_nanosleep(int32 __clock_id, int32 __flags, timespec* __req, timespec* __rem);
+@cfunc int32 clock_getcpuclockid(int32 __pid, int32* __clock_id);
+@cfunc int32 timer_create(int32 __clock_id, sigevent* __evp, void** __timerid);
+@cfunc int32 timer_delete(void* __timerid);
+@cfunc int32 timer_settime(void* __timerid, int32 __flags, itimerspec* __value, itimerspec* __ovalue);
+@cfunc int32 timer_gettime(void* __timerid, itimerspec* __value);
+@cfunc int32 timer_getoverrun(void* __timerid);
+@cfunc int32 timespec_get(timespec* __ts, int32 __base);

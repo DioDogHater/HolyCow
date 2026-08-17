@@ -1,4 +1,4 @@
-#include "syscall.hcw"
+#include "../defs.hcw"
 
 /* open/fcntl.  */
 #define O_ACCMODE	    0o3
@@ -28,6 +28,6 @@
 #define F_GETFL		3	/* Get file status flags.  */
 #define F_SETFL		4	/* Set file status flags.  */
 
-int fcntl(uint fd, uint cmd, uint arg = 0);
-int open(char* filepath, uint flags, uint mode = 0o640);
+LIBC_FUNC int32 fcntl(int32 fd, int32 cmd, uint32 arg = 0);
+LIBC_FUNC int32 open(char* filepath, int32 flags, int32 mode = 0o640);
 

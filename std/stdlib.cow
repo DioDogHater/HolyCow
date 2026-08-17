@@ -1,0 +1,543 @@
+#include "stdlib.hcw"
+
+class FILE {
+    void print(char* fmt, ...){
+        print_format(fmt, VARGS, this);
+    }
+
+    void println(char* fmt, ...){
+        print_format(fmt, VARGS, this);
+        fputc('\n', this);
+    }
+
+    int read(void* dest, uint size){
+        @return = fread(dest, 1, size, this);
+        if(ferror(this))
+            throw STDError.FileError, "FILE.read() : Failed to read from file";
+    }
+
+    int write(void* data, uint size){
+        @return = fwrite(data, 1, size, this);
+        if(ferror(this))
+            throw STDError.FileError, "FILE.write() : Failed to write from file";
+    }
+
+    FILE* close(){
+        fclose(this);
+        @return = NULL;
+    }
+}
+
+module FILE = {
+    FILE* open(char* path, char* modes){
+        @return = fopen(path, modes);
+        if(!@return) throw STDError.FileError, "FILE.open() : Failed to open file";
+    }
+}
+
+int absi(int x){
+    @return = (x < 0) ? -x : x;
+}
+
+int randint(int min, int max){
+    @return = rand() % (max - min) + min;
+}
+
+bool is_alpha(char c){
+    @return = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+bool is_num(char c){
+    @return = c >= '0' && c <= '9';
+}
+bool is_alnum(char c){
+    @return = is_alpha(c) || is_num(c);
+}
+bool is_whitespace(char c){
+    @return = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+}
+bool is_printable(char c){
+    @return = c >= 33 && c <= 126;
+}
+
+char to_lower(char c){
+    @return = is_alpha(c) ? (c | 0b00100000) : c;
+}
+char to_upper(char c){
+    @return = is_alpha(c) ? (c & 0b11011111) : c;
+}
+
+// Fixed point arithmetic
+
+module fixed = {
+    fixed_t from_int(int x){
+        @return = x << fixed.precision;
+    }
+    fixed_t from_float(double x){
+        @return = (int32) round(x * (double)fixed.S);
+    }
+    fixed_t from_string(char* str, uint len){
+        if(len == -1)
+            len = strlen(str);
+        fixed_t int_x = 0;
+        fixed_t frac_x = 0;
+        int32 d = 1;
+        bool sign = false;
+        bool frac = false;
+        for(; len; ++str, --len){
+            if(*str == '-')
+                sign = !sign;
+            else if(*str >= '0' && *str <= '9'){
+                if(frac){
+                    frac_x = frac_x * 10 + ((*str - '0') << fixed.precision);
+                    d *= 10;
+                }else
+                    int_x = int_x * 10 + ((*str - '0') << fixed.precision);
+            }else if(*str == '.')
+                frac = true;
+            else
+                break;
+        }
+        int_x += (frac_x / d) & fixed.frac_mask;
+        if(sign)
+            int_x = -int_x;
+        @return = int_x;
+    }
+
+    int to_int(fixed_t x){
+        @return = x >> fixed.precision;
+    }
+    double to_float(fixed_t x){
+        @return = (double)x / (double)fixed.S;
+    }
+
+    fixed_t mul(fixed_t a, fixed_t b){
+        @return = (int)((a * b) >> fixed.precision);
+    }
+    fixed_t div(fixed_t a, fixed_t b){
+        @return = (int)((a << fixed.precision) / b);
+    }
+    fixed_t mod(fixed_t a, fixed_t b){
+        @return = (int)((a << fixed.precision) % b);
+    }
+}
+
+int strfind(char* str, char c, uint len, bool reverse){
+    if(len == -1)
+        len = strlen(str);
+
+    if(reverse)
+        str += len - 1;
+
+    for(@return = 0; *str != c && @return < len; ++@return, reverse ? --str : ++str);
+
+    if(@return == len)
+        @return = -1;
+}
+
+int strdfind(char* str, char c, uint len, bool reverse){
+    if(len == -1)
+        len = strlen(str);
+
+    if(reverse)
+        str += len - 1;
+
+    for(@return = 0; *str == c && @return < len; ++@return, reverse ? --str : ++str);
+
+    if(@return == len)
+        @return = -1;
+}
+
+bool strequal(char* s1, char* s2){
+    @return = true;
+    for(; s1 && s2; ++s1, ++s2){
+        if(s1 != s2) return false;
+    }
+    if(s1 || s2) @return = false;
+}
+
+
+enum string {
+    unknown   = 0x00,   // Cannot be freed (we dont know where it comes from)
+    heap      = 0x01    // Allocated on the heap
+}
+
+// String class
+class string {
+    private uint64* ref_cnt(){ @return = (uint64*)(this.str - this.offset - 8); }
+    private uint mem_size(){ @return = this.offset + this.length; }
+
+    void print(){
+        printf("%.*s", this.length, this.str);
+    }
+
+    void fprint(FILE* f){
+        fwrite(this.str, 1, this.length, f);
+    }
+
+    string copy(){
+        *@return = string.new(this.str, this.length);
+    }
+
+    void slice(uint start, uint end){
+        if(start + end >= this.length){
+            this.length = 0;
+            return;
+        }
+        this.str += start;
+        this.offset += start;
+        this.length -= end + start;
+    }
+
+    void replace(char old, char new){
+        if(this.is_shared()){
+            string tmp = this.copy();
+            this.free();
+            *this = tmp;
+        }
+        char* s = this.str;
+        repeat(this.length){
+            if(*s == old)
+                *s = new;
+            s++;
+        }
+    }
+
+    int find(char c, bool reverse){
+        @return = strfind(this.str, c, this.length, reverse);
+    }
+
+    int dfind(char c, bool reverse){
+        @return = strdfind(this.str, c, this.length, reverse);
+    }
+
+    int compare(string* b){
+        uint len = (this.length < b.length) ? this.length : b.length;
+        @return = strncmp(this.str, b.str, len);
+    }
+    bool is_equal(string* b){
+        @return = this.length == b.length && (this.compare(b) == 0);
+    }
+    bool str_equal(char* str, uint len){
+        if(len == -1) len = strlen(str);
+        @return = this.length == len && (strncmp(this.str, str, len) == 0);
+    }
+
+    bool is_heap(){
+        @return = (this.type == string.heap);
+    }
+    bool is_shared(){
+        @return = false;
+        if(this.type == string.heap)
+            @return = *this.ref_cnt() > 1;
+    }
+
+    void free(){
+        if(this.type == string.heap && --(*this.ref_cnt()) == 0)
+            free(this.ref_cnt());
+        this.str = NULL;
+        this.length = 0;
+        this.type = string.unknown;
+    }
+}
+
+module string = {
+    string from_str(char* str, uint len){
+        if(len < 0) len = strlen(str);
+        *@return = string{str, len, 0, string.unknown};
+    }
+
+    string from_shared(string* original){
+        if(original.type == string.heap)
+            (*original.ref_cnt())++;
+        *@return = *original;
+    }
+
+    string new(char* str, uint len){
+        if(len < 0) len = strlen(str);
+        *@return = string{malloc(len + 9) + 8, len, 0, string.heap};
+        (*@return.ref_cnt())++;
+        memcpy(@return.str, str, len);
+        *(@return.str + len) = '\0';
+    }
+
+    string format(char* fmt, ...){
+        char buffer[BUFSIZ];
+        sprint_format(fmt, VARGS, buffer, BUFSIZ);
+        *@return = string.new(buffer, strlen(buffer));
+    }
+}
+
+
+void print_format(char* fmt, uint* argv, FILE* f){
+    // Go through each part of the format string
+    uint argc = 0;
+    uint len = strlen(fmt);
+
+    while(len){
+        int n = strfind(fmt, '%', len);
+        if(n == -1)
+            n = len;
+        if(n)
+            fprintf(f, "%.*s", n, fmt);
+        else if(*(fmt+1) == 'i')
+            fprintf(f, "%li", argv[argc++]);
+        else if(*(fmt+1) == 'u')
+            fprintf(f, "%lu", argv[argc++]);
+        else if(*(fmt+1) == 'x')
+            fprintf(f, "%lx", argv[argc++]);
+        else if(*(fmt+1) == 's')
+            fprintf(f, "%s", (char*)argv[argc++]);
+        else if(*(fmt+1) == 'S')
+            ((string*)argv[argc++]).fprint(f);
+        else if(*(fmt+1) == 'c')
+            fputc((char)argv[argc++], f);
+        else if(*(fmt+1) == 'b'){
+            if(argv[argc++])
+                fprintf(f, "true");
+            else
+                fprintf(f, "false");
+        }else if(*(fmt+1) == 'B'){
+            fprintf(f, "%lb", argv[argc++]);
+        }else if(*(fmt+1) == 'F')
+            fprintf(f, "%F", fixed.to_float(argv[argc++]));
+        else if(*(fmt+1) == 'f')
+            fprintf(f, "%F", ((double*)argv)[argc++]);
+        else if(*(fmt+1) == 'g'){
+            fprintf(f, "%g", ((double*)argv)[argc++]);
+        }else if(*(fmt+1) == '0'){
+            ++fmt;
+            --len;
+            if(*(fmt+1) < '1' || *(fmt+1) > '9')
+                throw STDError.FormatError, "Expected in to be in the range [1, 9] in format specifier %0n";
+            uint n_len = *(fmt+1) - '0';
+            fprintf(f, "%0*lu", n_len, argv[argc++]);
+        }else if(*(fmt+1) == '%')
+            fputc('%', f);
+        else if(*(fmt+1) == '*'){
+            ++fmt;
+            --len;
+            uint mod = argv[argc++];
+            if(*(fmt+1) == 's'){
+                char* str = (char*) argv[argc++];
+                fprintf(f, "%.*s", mod, str);
+            }else if(*(fmt+1) == 'c'){
+                char c = argv[argc++];
+                repeat(mod){ fputc(c, f); }
+            }else if(*(fmt+1) == 'B'){
+                char* c = (char*) argv[argc++];
+                repeat(mod){
+                    fprintf(f, "%x", *(c++));
+                    fputc('/', f);
+                }
+            }else if(*(fmt+1) == 'f')
+                fprintf(f, "%.*F", mod, ((double*) argv)[argc++]);
+            else
+                throw STDError.FormatError, "Unexpected format specifier";
+        }else
+            throw STDError.FormatError, "Unexpected format specifier";
+
+        if(n){
+            fmt += n;
+            len -= n;
+        }else{
+            fmt += 2;
+            len -= 2;
+        }
+    }
+}
+
+void print(char* fmt, ...){ print_format(fmt, VARGS); }
+void println(char* fmt, ...){ print_format(fmt, VARGS); fputc('\n', stdout); }
+
+void sprint_format(char* fmt, uint* argv, char* dest, uint dlen){
+    // Go through each part of the format string
+    uint argc = 0;
+    uint len = strlen(fmt);
+    char* last_dest = dest;
+
+    while(len && dlen > 1){
+        dlen -= (uint)(dest - last_dest);
+        last_dest = dest;
+
+        int n = strfind(fmt, '%', len);
+        if(n == -1)
+            n = len;
+        if(n)
+            dest += snprintf(dest, dlen, "%.*s", n, fmt);
+        else if(*(fmt+1) == 'i')
+            dest += snprintf(dest, dlen, "%li", argv[argc++]);
+        else if(*(fmt+1) == 'u')
+            dest += snprintf(dest, dlen, "%lu", argv[argc++]);
+        else if(*(fmt+1) == 'x')
+            dest += snprintf(dest, dlen, "%lx", argv[argc++]);
+        else if(*(fmt+1) == 's')
+            dest += snprintf(dest, dlen, "%s", (char*)argv[argc++]);
+        else if(*(fmt+1) == 'S')
+            dest += snprintf(dest, dlen, "%.*s", ((string*)argv[argc++]).length, (string*)argv[argc++]);
+        else if(*(fmt+1) == 'c')
+            *(dest++) = (char)argv[argc++];
+        else if(*(fmt+1) == 'b'){
+            if(argv[argc++])
+                dest += snprintf(dest, dlen, "true");
+            else
+                dest += snprintf(dest, dlen, "false");
+        }else if(*(fmt+1) == 'B'){
+            dest += snprintf(dest, dlen, "%lb", argv[argc++]);
+        }else if(*(fmt+1) == 'F')
+            dest += snprintf(dest, dlen, "%F", fixed.to_float(argv[argc++]));
+        else if(*(fmt+1) == 'f')
+            dest += snprintf(dest, dlen, "%F", ((double*)argv)[argc++]);
+        else if(*(fmt+1) == 'g'){
+            dest += snprintf(dest, dlen, "%g", ((double*)argv)[argc++]);
+        }else if(*(fmt+1) == '0'){
+            ++fmt;
+            --len;
+            if(*(fmt+1) < '1' || *(fmt+1) > '9')
+                throw STDError.FormatError, "Expected in to be in the range [1, 9] in format specifier %0n";
+            uint n_len = *(fmt+1) - '0';
+            dest += snprintf(dest, dlen, "%0*lu", n_len, argv[argc++]);
+        }else if(*(fmt+1) == '%')
+            *(dest++) = '%';
+        else if(*(fmt+1) == '*'){
+            ++fmt;
+            --len;
+            uint mod = argv[argc++];
+            if(*(fmt+1) == 's'){
+                char* str = (char*) argv[argc++];
+                dest += snprintf(dest, dlen, "%.*s", mod, str);
+            }else if(*(fmt+1) == 'c'){
+                char c = argv[argc++];
+                repeat(mod){ *(dest++) = c; }
+            }else if(*(fmt+1) == 'B'){
+                char* c = (char*) argv[argc++];
+                repeat(mod){
+                    dest += snprintf(dest, dlen, "%x", *(c++));
+                    *(dest++) = '/';
+                }
+            }else if(*(fmt+1) == 'f')
+                dest += snprintf(dest, dlen, "%.*F", mod, ((double*) argv)[argc++]);
+            else
+                throw STDError.FormatError, "Unexpected format specifier";
+        }else
+            throw STDError.FormatError, "Unexpected format specifier";
+
+        if(n){
+            fmt += n;
+            len -= n;
+        }else{
+            fmt += 2;
+            len -= 2;
+        }
+    }
+}
+
+void sprint(char* dest, uint len, char* fmt, ...){ sprint_format(fmt, VARGS, dest, len); }
+void sprintln(char* dest, uint len, char* fmt = "", ...){ sprint_format(fmt, VARGS, dest, len); }
+
+void error(char* fmt, ...){ print_format(fmt, VARGS); exit(EXIT_FAILURE); }
+
+uint input(char* buff, uint len){
+    fgets(buff, len, stdin);
+    @return = strlen(buff);
+}
+
+char input_char(){ @return = getchar(); }
+
+class vector {
+    void* reserve(uint count){
+        if(this.capacity - this.size >= count){
+            @return = this.mem + this.size * this.data_size;
+            this.size += count;
+            return;
+        }
+        if(this.capacity)
+            this.capacity = (double)(this.capacity * vector.growth_factor);
+        else
+            this.capacity = vector.init_size;
+        if(this.capacity - this.size < count)
+            this.capacity += count - (this.capacity - this.size);
+        this.mem = realloc(this.mem, this.capacity * this.data_size);
+        @return = this.mem + this.size * this.data_size;
+        this.size += count;
+    }
+
+    vector copy(){
+        *@return = vector.from_arr(this.data_size, this.mem, this.size);
+    }
+
+    bool in_range(int index){
+        @return = (index >= 0 || index < this.size);
+    }
+
+    void* at(int index){
+        if(index < 0) index += this.size;
+        if(not this.in_range(index))
+            throw STDError.IndexError, "vector.at() : Index out of range";
+        @return = this.mem + index * this.data_size;
+    }
+
+    void* append(void* elem){
+        @return = this.reserve(1);
+        memcpy(@return, elem, this.data_size);
+    }
+
+    void pop(){
+        if(this.size < 1)
+            throw STDError.IndexError, "vector.pop() : No item to pop";
+        --this.size;
+    }
+
+    void append_arr(void* arr, uint count){
+        void* ptr = this.reserve(count);
+        memcpy(ptr, arr, count * this.data_size);
+    }
+
+    void append_vector(vector* v){
+        void* ptr = this.reserve(v.size);
+        memcpy(ptr, v.mem, v.size * this.data_size);
+    }
+
+    void* insert(int index, void* elem){
+        if(index == this.size)
+            return this.append(elem);
+        if(index < 0) index += this.size;
+        if(not this.in_range(index))
+            throw STDError.IndexError, "vector.insert() : Index out of range";
+        this.reserve(1);
+        memmove(this.mem + (index + 1) * this.data_size, this.mem + index * this.data_size, (this.size - index) * this.data_size);
+        memcpy(this.mem + index * this.data_size, elem, this.data_size);
+    }
+
+    void remove(int index){
+        if(index < 0) index += this.size;
+        if(not this.in_range(index))
+            throw STDError.IndexError, "vector.remove() : Index out of range";
+        if(index == this.size - 1){
+            this.pop();
+            return;
+        }
+        memmove(this.mem + index * this.data_size, this.mem + (index + 1) * this.data_size, (this.size - index) * this.data_size);
+        --this.size;
+    }
+
+    void free(){
+        free(this.mem);
+        this.mem = NULL;
+        this.size = 0;
+        this.capacity = 0;
+    }
+}
+
+module vector = {
+    vector empty(uint data_size){
+        *@return = vector{NULL, 0, 0, data_size};
+    }
+    vector new(uint data_size, uint capacity = vector.init_size){
+        *@return = vector{malloc(data_size * capacity), 0, capacity, data_size};
+    }
+    vector from_arr(uint data_size, void* arr, uint count){
+        uint capacity = (vector.init_size > count) ? vector.init_size : count;
+        *@return = vector{malloc(data_size * capacity), count, capacity, data_size};
+        memcpy(@return.mem, arr, data_size * count);
+    }
+}

@@ -1,0 +1,143 @@
+#define _POSIX_VERSION 200809
+#define __POSIX2_THIS_VERSION 200809
+#define _POSIX2_VERSION __POSIX2_THIS_VERSION
+#define _POSIX2_C_VERSION __POSIX2_THIS_VERSION
+#define _POSIX2_C_BIND __POSIX2_THIS_VERSION
+#define _POSIX2_C_DEV __POSIX2_THIS_VERSION
+#define _POSIX2_SW_DEV __POSIX2_THIS_VERSION
+#define _POSIX2_LOCALEDEF __POSIX2_THIS_VERSION
+#define _XOPEN_VERSION 700
+#define _XOPEN_XCU_VERSION 4
+#define _XOPEN_XPG2 1
+#define _XOPEN_XPG3 1
+#define _XOPEN_XPG4 1
+#define _XOPEN_UNIX 1
+#define _XOPEN_ENH_I18N 1
+#define _XOPEN_LEGACY 1
+#define STDIN_FILENO 0
+#define STDOUT_FILENO 1
+#define STDERR_FILENO 2
+#define R_OK 4
+#define W_OK 2
+#define X_OK 1
+#define F_OK 0
+#define SEEK_SET 0
+#define SEEK_CUR 1
+#define SEEK_END 2
+#define L_SET SEEK_SET
+#define L_INCR SEEK_CUR
+#define L_XTND SEEK_END
+#define F_ULOCK 0
+#define F_LOCK 1
+#define F_TLOCK 2
+#define F_TEST 3
+
+extern char** __environ;
+
+@cfunc int32 access(char* __name, int32 __type);
+@cfunc int32 faccessat(int32 __fd, char* __file, int32 __type, int32 __flag);
+@cfunc int64 lseek(int32 __fd, int64 __offset, int32 __whence);
+@cfunc int32 close(int32 __fd);
+@cfunc void closefrom(int32 __lowfd);
+@cfunc int64 read(int32 __fd, void* __buf, int32 __nbytes);
+@cfunc int64 write(int32 __fd, void* __buf, int32 __n);
+@cfunc int64 pread(int32 __fd, void* __buf, int32 __nbytes, int64 __offset);
+@cfunc int64 pwrite(int32 __fd, void* __buf, int32 __n, int64 __offset);
+@cfunc int32 pipe(int32* __pipedes);
+@cfunc uint32 alarm(uint32 __seconds);
+@cfunc uint32 sleep(uint32 __seconds);
+@cfunc uint32 ualarm(uint32 __value, uint32 __interval);
+@cfunc int32 usleep(uint32 __useconds);
+@cfunc int32 pause();
+@cfunc int32 chown(char* __file, uint32 __owner, uint32 __group);
+@cfunc int32 fchown(int32 __fd, uint32 __owner, uint32 __group);
+@cfunc int32 lchown(char* __file, uint32 __owner, uint32 __group);
+@cfunc int32 fchownat(int32 __fd, char* __file, uint32 __owner, uint32 __group, int32 __flag);
+@cfunc int32 chdir(char* __path);
+@cfunc int32 fchdir(int32 __fd);
+@cfunc char* getcwd(char* __buf, int32 __size);
+@cfunc char* getwd(char* __buf);
+@cfunc int32 dup(int32 __fd);
+@cfunc int32 dup2(int32 __fd, int32 __fd2);
+@cfunc int32 execve(char* __path, char** __argv, char** __envp);
+@cfunc int32 fexecve(int32 __fd, char** __argv, char** __envp);
+@cfunc int32 execv(char* __path, char** __argv);
+@cfunc int32 execle(char* __path, char* __arg);
+@cfunc int32 execl(char* __path, char* __arg);
+@cfunc int32 execvp(char* __file, char** __argv);
+@cfunc int32 execlp(char* __file, char* __arg);
+@cfunc int32 nice(int32 __inc);
+@cfunc void _exit(int32 __status);
+@cfunc int64 pathconf(char* __path, int32 __name);
+@cfunc int64 fpathconf(int32 __fd, int32 __name);
+@cfunc int64 sysconf(int32 __name);
+@cfunc int32 confstr(int32 __name, char* __buf, int32 __len);
+@cfunc int32 getpid();
+@cfunc int32 getppid();
+@cfunc int32 getpgrp();
+@cfunc int32 __getpgid(int32 __pid);
+@cfunc int32 getpgid(int32 __pid);
+@cfunc int32 setpgid(int32 __pid, int32 __pgid);
+@cfunc int32 setpgrp();
+@cfunc int32 setsid();
+@cfunc int32 getsid(int32 __pid);
+@cfunc uint32 getuid();
+@cfunc uint32 geteuid();
+@cfunc uint32 getgid();
+@cfunc uint32 getegid();
+@cfunc int32 getgroups(int32 __size, uint32* __list);
+@cfunc int32 setuid(uint32 __uid);
+@cfunc int32 setreuid(uint32 __ruid, uint32 __euid);
+@cfunc int32 seteuid(uint32 __uid);
+@cfunc int32 setgid(uint32 __gid);
+@cfunc int32 setregid(uint32 __rgid, uint32 __egid);
+@cfunc int32 setegid(uint32 __gid);
+@cfunc int32 fork();
+@cfunc int32 vfork();
+@cfunc char* ttyname(int32 __fd);
+@cfunc int32 ttyname_r(int32 __fd, char* __buf, int32 __buflen);
+@cfunc int32 isatty(int32 __fd);
+@cfunc int32 ttyslot();
+@cfunc int32 link(char* __from, char* __to);
+@cfunc int32 linkat(int32 __fromfd, char* __from, int32 __tofd, char* __to, int32 __flags);
+@cfunc int32 symlink(char* __from, char* __to);
+@cfunc int64 readlink(char* __path, char* __buf, int32 __len);
+@cfunc int32 symlinkat(char* __from, int32 __tofd, char* __to);
+@cfunc int64 readlinkat(int32 __fd, char* __path, char* __buf, int32 __len);
+@cfunc int32 unlink(char* __name);
+@cfunc int32 unlinkat(int32 __fd, char* __name, int32 __flag);
+@cfunc int32 rmdir(char* __path);
+@cfunc int32 tcgetpgrp(int32 __fd);
+@cfunc int32 tcsetpgrp(int32 __fd, int32 __pgrp_id);
+@cfunc char* getlogin();
+@cfunc int32 getlogin_r(char* __name, int32 __name_len);
+@cfunc int32 setlogin(char* __name);
+@cfunc int32 gethostname(char* __name, int32 __len);
+@cfunc int32 sethostname(char* __name, int32 __len);
+@cfunc int32 sethostid(int64 __id);
+@cfunc int32 getdomainname(char* __name, int32 __len);
+@cfunc int32 setdomainname(char* __name, int32 __len);
+@cfunc int32 vhangup();
+@cfunc int32 revoke(char* __file);
+@cfunc int32 profil(uint16* __sample_buffer, int32 __size, int32 __offset, uint32 __scale);
+@cfunc int32 acct(char* __name);
+@cfunc char* getusershell();
+@cfunc void endusershell();
+@cfunc void setusershell();
+@cfunc int32 daemon(int32 __nochdir, int32 __noclose);
+@cfunc int32 chroot(char* __path);
+@cfunc char* getpass(char* __prompt);
+@cfunc int32 fsync(int32 __fd);
+@cfunc int64 gethostid();
+@cfunc void sync();
+@cfunc int32 getpagesize();
+@cfunc int32 getdtablesize();
+@cfunc int32 truncate(char* __file, int64 __length);
+@cfunc int32 ftruncate(int32 __fd, int64 __length);
+@cfunc int32 brk(void* __addr);
+@cfunc void* sbrk(int64 __delta);
+@cfunc int64 syscall(int64 __sysno);
+@cfunc int32 lockf(int32 __fd, int32 __cmd, int64 __len);
+@cfunc int32 fdatasync(int32 __fildes);
+@cfunc char* crypt(char* __key, char* __salt);
+@cfunc int32 getentropy(void* __buffer, int32 __length);

@@ -1,86 +1,160 @@
-#include "defs.hcw"
+struct div_t{
+	int32 quot;
+	int32 rem;
+}
 
-/* The largest number rand will return (same as INT_MAX).  */
-#define	RAND_MAX	2147483647
+struct ldiv_t{
+	int64 quot;
+	int64 rem;
+}
 
-/* We define these the same for all machines.
- Changes from this to the outside world should be d*one in `_exit'.  */
-#define	EXIT_FAILURE	1	/* Failing exit status.  */
-#define	EXIT_SUCCESS	0	/* Successful exit status.  */
+struct lldiv_t{
+	int64 quot;
+	int64 rem;
+}
 
-LIBC_FUNC double atof (char* __nptr);
-LIBC_FUNC int32 atoi (char* __nptr);
-LIBC_FUNC int atol (char* __nptr);
-LIBC_FUNC double strtod (char* __nptr, char** __endptr);
-LIBC_FUNC float strtof (char* __nptr, char** __endptr);
-LIBC_FUNC double strtold (char* __nptr, char** __endptr);
-LIBC_FUNC int strtol (char* __nptr, char** __endptr, int32 __base);
-LIBC_FUNC uint strtoul (char* __nptr, char** __endptr, int32 __base);
+struct __fsid_t{
+	int32 __val[2];
+}
 
-LIBC_FUNC int32 strfromd (char* __dest, size_t __size, char* __format, double __f);
-LIBC_FUNC int32 strfromf (char* __dest, size_t __size, char* __format, float __f);
+struct __sigset_t{
+	uint64 __val[16];
+}
 
-/* These are the functions that actually do things.  The `random', `srandom',
- ` initstate' and `setstate'* functions are those from BSD Unices.
- The `rand' and `srand' functions are required by the ANSI standard.
- We provide both interfaces to the same random number generator.  */
-/* Return a random long integer between 0 and 2^31-1 inclusive.  */
-LIBC_FUNC int rand();
+struct timeval{
+	int64 tv_sec;
+	int64 tv_usec;
+}
 
-/* Seed the random number generator with the given number.  */
-LIBC_FUNC void srand(uint32 __seed);
+struct random_data{
+	int32* fptr;
+	int32* rptr;
+	int32* state;
+	int32 rand_type;
+	int32 rand_deg;
+	int32 rand_sep;
+	int32* end_ptr;
+}
 
-/* Initialize the random number generator to use state buffer STATEBUF,
- o f length STATELEN, and seed it with SEED.  Optimal lengths are 8, 1*6,
-32, 64, 128 and 256, the bigger the better; values less than 8 will
-cause an error and values greater than 256 will be rounded down.  */
-LIBC_FUNC char* initstate (uint32 __seed, char* __statebuf, size_t __statelen);
+struct drand48_data{
+	uint16 __x[3];
+	uint16 __old_x[3];
+	uint16 __c;
+	uint16 __init;
+	uint64 __a;
+}
 
-/* Switch the random number generator to state buffer STATEBUF,
- which should have been previously ini*tialized by `initstate'.  */
-LIBC_FUNC char* setstate (char* __statebuf);
 
-/* Allocate SIZE bytes of memory.  */
-LIBC_FUNC void* malloc (size_t __size);
+#define div_t div_t
+#define ldiv_t ldiv_t
+#define lldiv_t lldiv_t
+#define WEXITSTATUS ( status ) __WEXITSTATUS ( status )
+#define WTERMSIG ( status ) __WTERMSIG ( status )
+#define WSTOPSIG ( status ) __WSTOPSIG ( status )
+#define WIFEXITED ( status ) __WIFEXITED ( status )
+#define WIFSIGNALED ( status ) __WIFSIGNALED ( status )
+#define WIFSTOPPED ( status ) __WIFSTOPPED ( status )
+#define WIFCONTINUED ( status ) __WIFCONTINUED ( status )
+#define __ldiv_t_defined 1
+#define __lldiv_t_defined 1
+#define RAND_MAX 2147483647
+#define EXIT_FAILURE 1
+#define EXIT_SUCCESS 0
+#define MB_CUR_MAX ( __ctype_get_mb_cur_max ( ) )
 
-/* Allocate NMEMB elements of SIZE bytes each, all initialized to 0.  */
-LIBC_FUNC void* calloc (uint __nmemb, size_t __size);
 
-/* Re-allocate the previously allocated block
- in PTR, making the new block SIZE bytes long. * */
-/* __attribute_malloc__ is not used, because if realloc returns
- t he same pointer that was passed to it, aliasi*ng needs to be allowed
- between objects pointed by the old and new pointers.  */
-LIBC_FUNC void* realloc (void* __ptr, size_t __size);
-
-/* Free a block allocated by `malloc', `realloc' or `calloc'.  */
-LIBC_FUNC void free (void* __ptr);
-
-/* Abort execution and generate a core-dump.  */
-LIBC_FUNC void abort ();
-
-/* Register a function to be called when `exit' is called.  */
-//LIBC_FUNC int32 atexit (void* (__func)(void));
-
-/* Call all functions registered with `atexit' and `on_exit',
- in the reverse of the order *in which they were registered,
-perform stdio cleanup, and terminate program execution with STATUS.  */
-LIBC_FUNC void exit (int32 __status);
-
-/* Return the value of envariable NAME, or NULL if it doesn't exist.  */
-LIBC_FUNC char* getenv (char *__name);
-
-/* Execute the given line as a shell command.
- *
- This function is a cancellation point *and therefore not marked with
- __THROW.  */
-LIBC_FUNC int32 system (char *__command);
-
-//typedef int (*__compar_fn_t) (const void *, const void *);
-
-/* Sort NMEMB elements of BASE, of SIZE bytes each,
- using COMPAR to perform th*e comparisons.  */
-//LIBC_FUNC void qsort (void* __base, uint __nmemb, uint __size, __compar_fn_t __compar);
-
-LIBC_FUNC int32 abs(int32 __x);
-LIBC_FUNC int labs (int __x);
+@cfunc int32 __ctype_get_mb_cur_max();
+@cfunc double atof(char* __nptr);
+@cfunc int32 atoi(char* __nptr);
+@cfunc int64 atol(char* __nptr);
+@cfunc int64 atoll(char* __nptr);
+@cfunc double strtod(char* __nptr, char** __endptr);
+@cfunc float strtof(char* __nptr, char** __endptr);
+@cfunc double strtold(char* __nptr, char** __endptr);
+@cfunc int64 strtol(char* __nptr, char** __endptr, int32 __base);
+@cfunc uint64 strtoul(char* __nptr, char** __endptr, int32 __base);
+@cfunc int64 strtoq(char* __nptr, char** __endptr, int32 __base);
+@cfunc uint64 strtouq(char* __nptr, char** __endptr, int32 __base);
+@cfunc int64 strtoll(char* __nptr, char** __endptr, int32 __base);
+@cfunc uint64 strtoull(char* __nptr, char** __endptr, int32 __base);
+@cfunc char* l64a(int64 __n);
+@cfunc int64 a64l(char* __s);
+@cfunc int64 random();
+@cfunc void srandom(uint32 __seed);
+@cfunc char* initstate(uint32 __seed, char* __statebuf, int32 __statelen);
+@cfunc char* setstate(char* __statebuf);
+@cfunc int32 random_r(random_data* __buf, int32* __result);
+@cfunc int32 srandom_r(uint32 __seed, random_data* __buf);
+@cfunc int32 initstate_r(uint32 __seed, char* __statebuf, int32 __statelen, random_data* __buf);
+@cfunc int32 setstate_r(char* __statebuf, random_data* __buf);
+@cfunc int32 rand();
+@cfunc void srand(uint32 __seed);
+@cfunc int32 rand_r(uint32* __seed);
+@cfunc double drand48();
+@cfunc double erand48(uint16* __xsubi);
+@cfunc int64 lrand48();
+@cfunc int64 nrand48(uint16* __xsubi);
+@cfunc int64 mrand48();
+@cfunc int64 jrand48(uint16* __xsubi);
+@cfunc void srand48(int64 __seedval);
+@cfunc uint16* seed48(uint16* __seed16v);
+@cfunc void lcong48(uint16* __param);
+@cfunc int32 drand48_r(drand48_data* __buffer, double* __result);
+@cfunc int32 erand48_r(uint16* __xsubi, drand48_data* __buffer, double* __result);
+@cfunc int32 lrand48_r(drand48_data* __buffer, int64* __result);
+@cfunc int32 nrand48_r(uint16* __xsubi, drand48_data* __buffer, int64* __result);
+@cfunc int32 mrand48_r(drand48_data* __buffer, int64* __result);
+@cfunc int32 jrand48_r(uint16* __xsubi, drand48_data* __buffer, int64* __result);
+@cfunc int32 srand48_r(int64 __seedval, drand48_data* __buffer);
+@cfunc int32 seed48_r(uint16* __seed16v, drand48_data* __buffer);
+@cfunc int32 lcong48_r(uint16* __param, drand48_data* __buffer);
+@cfunc uint32 arc4random();
+@cfunc void arc4random_buf(void* __buf, int32 __size);
+@cfunc uint32 arc4random_uniform(uint32 __upper_bound);
+@cfunc void* malloc(int32 __size);
+@cfunc void* calloc(int32 __nmemb, int32 __size);
+@cfunc void* realloc(void* __ptr, int32 __size);
+@cfunc void free(void* __ptr);
+@cfunc void* reallocarray(void* __ptr, int32 __nmemb, int32 __size);
+@cfunc void* valloc(int32 __size);
+@cfunc int32 posix_memalign(void** __memptr, int32 __alignment, int32 __size);
+@cfunc void* aligned_alloc(int32 __alignment, int32 __size);
+@cfunc void abort();
+@cfunc void exit(int32 __status);
+@cfunc void quick_exit(int32 __status);
+@cfunc void _Exit(int32 __status);
+@cfunc char* getenv(char* __name);
+@cfunc int32 putenv(char* __string);
+@cfunc int32 setenv(char* __name, char* __value, int32 __replace);
+@cfunc int32 unsetenv(char* __name);
+@cfunc int32 clearenv();
+@cfunc char* mktemp(char* __template);
+@cfunc int32 mkstemp(char* __template);
+@cfunc int32 mkstemps(char* __template, int32 __suffixlen);
+@cfunc char* mkdtemp(char* __template);
+@cfunc int32 system(char* __command);
+@cfunc char* realpath(char* __name, char* __resolved);
+@cfunc int32 abs(int32 __x);
+@cfunc int64 labs(int64 __x);
+@cfunc int64 llabs(int64 __x);
+@cfunc div_t div(int32 __numer, int32 __denom);
+@cfunc ldiv_t ldiv(int64 __numer, int64 __denom);
+@cfunc lldiv_t lldiv(int64 __numer, int64 __denom);
+@cfunc char* ecvt(double __value, int32 __ndigit, int32* __decpt, int32* __sign);
+@cfunc char* fcvt(double __value, int32 __ndigit, int32* __decpt, int32* __sign);
+@cfunc char* gcvt(double __value, int32 __ndigit, char* __buf);
+@cfunc char* qecvt(double __value, int32 __ndigit, int32* __decpt, int32* __sign);
+@cfunc char* qfcvt(double __value, int32 __ndigit, int32* __decpt, int32* __sign);
+@cfunc char* qgcvt(double __value, int32 __ndigit, char* __buf);
+@cfunc int32 ecvt_r(double __value, int32 __ndigit, int32* __decpt, int32* __sign, char* __buf, int32 __len);
+@cfunc int32 fcvt_r(double __value, int32 __ndigit, int32* __decpt, int32* __sign, char* __buf, int32 __len);
+@cfunc int32 qecvt_r(double __value, int32 __ndigit, int32* __decpt, int32* __sign, char* __buf, int32 __len);
+@cfunc int32 qfcvt_r(double __value, int32 __ndigit, int32* __decpt, int32* __sign, char* __buf, int32 __len);
+@cfunc int32 mblen(char* __s, int32 __n);
+@cfunc int32 mbtowc(int32* __pwc, char* __s, int32 __n);
+@cfunc int32 wctomb(char* __s, int32 __wchar);
+@cfunc int32 mbstowcs(int32* __pwcs, char* __s, int32 __n);
+@cfunc int32 wcstombs(char* __s, int32* __pwcs, int32 __n);
+@cfunc int32 rpmatch(char* __response);
+@cfunc int32 getsubopt(char** __optionp, char** __tokens, char** __valuep);
+@cfunc int32 getloadavg(double* __loadavg, int32 __nelem);

@@ -1,5 +1,4 @@
 #include "../std/stdlib.hcw"
-#include "../libc/linux/unistd.hcw"
 
 double FP_PRECISION = 0.0001;
 

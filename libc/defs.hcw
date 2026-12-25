@@ -1,7 +1,3 @@
-#define LIBC_FUNC @cfunc
-
-#define NULL (void*)0
-#define size_t uint64
-#define ssize_t int64
-
+// Invalid pointer, null pointer
+#define NULL (void*) 0
 int main(uint argc, char** argv);

@@ -2,12 +2,14 @@
 #include "../libc/stdlib.hcw"
 #include "../libc/string.hcw"
 #include "../libc/math.hcw"
+#include "../libc/time.hcw"
 
 enum STDError {
     FileError   = 0,
     FormatError = 1,
     InvalidArg  = 2,
-    IndexError  = 3
+    IndexError  = 3,
+    TimeError   = 4
 }
 
 class FILE {
@@ -25,6 +27,9 @@ class FILE {
     // Throws STDError.FileError on failure
     int write(void* data, uint size);
 
+    // Flush the buffer
+    void flush();
+
     // Returns NULL.
     // Usage: `file = file.close()`
     FILE* close();
@@ -37,8 +42,6 @@ module FILE extern {
 
 // ================ Macros ====================
 
-// Invalid pointer, null pointer
-#define NULL (void*) 0
 // Array to variable arguments
 #define VARGS &@varg_start
 // Min / max values for int type
@@ -98,6 +101,13 @@ module fixed extern {
     // Remainder of a / b
     fixed_t mod(fixed_t a, fixed_t b);
 }
+
+// ================= Time ===================
+
+double get_seconds();
+double get_milliseconds();
+void wait_seconds(double seconds);
+void wait_milliseconds(double ms);
 
 // ============ String operations ============
 

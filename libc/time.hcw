@@ -1,3 +1,5 @@
+#include "defs.hcw"
+
 struct tm{
 	int32 tm_sec;
 	int32 tm_min;
@@ -10,33 +12,25 @@ struct tm{
 	int32 tm_isdst;
 	int64 tm_gmtoff;
 	char* tm_zone;
-};
+}
 
 struct timespec{
 	int64 tv_sec;
 	int64 tv_nsec;
-};
+}
 
 struct itimerspec{
 	timespec it_interval;
 	timespec it_value;
-};
+}
 
 struct sigevent;
-
-struct __locale_struct{
-	__locale_data __locale_data;
-	__locale_data* __locales[13];
-	uint16* __ctype_b;
-	int32* __ctype_tolower;
-	int32* __ctype_toupper;
-	char* __names[13];
-};
 
 
 #define pid_t int32
 #define TIME_UTC 1
 #define __isleap ( year ) ( ( year ) % 4 == 0 && ( ( year ) % 100 != 0 || ( year ) % 400 == 0 ) )
+#define CLOCK_REALTIME 0
 
 extern char* __tzname[2];
 extern int32 __daylight;
@@ -50,7 +44,6 @@ extern int64 timezone;
 @cfunc double difftime(int64 __time1, int64 __time0);
 @cfunc int64 mktime(tm* __tp);
 @cfunc int32 strftime(char* __s, int32 __maxsize, char* __format, tm* __tp);
-@cfunc int32 strftime_l(char* __s, int32 __maxsize, char* __format, tm* __tp, __locale_struct* __loc);
 @cfunc tm* gmtime(int64* __timer);
 @cfunc tm* localtime(int64* __timer);
 @cfunc tm* gmtime_r(int64* __timer, tm* __tp);
@@ -63,7 +56,7 @@ extern int64 timezone;
 @cfunc int64 timegm(tm* __tp);
 @cfunc int64 timelocal(tm* __tp);
 @cfunc int32 dysize(int32 __year);
-@cfunc int32 nanosleep(timespec* __requested_time, timespec* __remaining);
+@cfunc int32 nanosleep(timespec* __requested_time, timespec* __remaining = NULL);
 @cfunc int32 clock_getres(int32 __clock_id, timespec* __res);
 @cfunc int32 clock_gettime(int32 __clock_id, timespec* __tp);
 @cfunc int32 clock_settime(int32 __clock_id, timespec* __tp);

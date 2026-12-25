@@ -109,6 +109,19 @@ FILE.write:
 	leave
 	ret
 
+global FILE.flush:function
+FILE.flush:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 16
+	mov rdi, [rbp+16]
+	call fflush
+	mov [rsp+0], rax
+	add rsp, 16
+	.L0:
+	leave
+	ret
+
 global FILE.close:function
 FILE.close:
 	push rbp
@@ -826,6 +839,137 @@ strequal:
 	leave
 	ret
 
+global get_seconds:function
+get_seconds:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 32
+	sub rsp, 16
+	lea rsi, [rsp+32]
+	xor rdi, rdi
+	call clock_gettime
+	mov [rsp+0], rax
+	mov ebx, [rsp+0]
+	add rsp, 16
+	mov [rsp+12], ebx
+	mov ebx, [rsp+12]
+	test ebx, ebx
+	je .L1
+	mov rbx, 0x4
+	mov rcx, STR3
+	mov rax, rbx
+	mov rdx, rcx
+	call __exception_throw
+	.L1:
+	.L2:
+	mov rbx, [rsp+16]
+	cvtsi2sd xmm0, rbx
+	mov rbx, [rsp+24]
+	cvtsi2ss xmm1, rbx
+	cvtsd2ss xmm2, [FP1]
+	divss xmm1, xmm2
+	cvtss2sd xmm1, xmm1
+	addsd xmm0, xmm1
+	movsd [rbp+16], xmm0
+	.L0:
+	leave
+	ret
+
+global get_milliseconds:function
+get_milliseconds:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 32
+	sub rsp, 16
+	lea rsi, [rsp+32]
+	xor rdi, rdi
+	call clock_gettime
+	mov [rsp+0], rax
+	mov ebx, [rsp+0]
+	add rsp, 16
+	mov [rsp+12], ebx
+	mov ebx, [rsp+12]
+	test ebx, ebx
+	je .L1
+	mov rbx, 0x4
+	mov rcx, STR4
+	mov rax, rbx
+	mov rdx, rcx
+	call __exception_throw
+	.L1:
+	.L2:
+	mov rbx, [rsp+16]
+	cvtsi2ss xmm0, rbx
+	cvtsd2ss xmm1, [FP2]
+	mulss xmm0, xmm1
+	mov rbx, [rsp+24]
+	cvtsi2ss xmm1, rbx
+	cvtsd2ss xmm2, [FP3]
+	divss xmm1, xmm2
+	addss xmm0, xmm1
+	cvtss2sd xmm0, xmm0
+	movsd [rbp+16], xmm0
+	.L0:
+	leave
+	ret
+
+global wait_seconds:function
+wait_seconds:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 16
+	lea rbx, [rsp+0]
+	movsd xmm0, [rbp+16]
+	cvttsd2si rcx, xmm0
+	mov [rbx+0], rcx
+	cvtsd2ss xmm0, [rbp+16]
+	cvtsd2ss xmm1, [FP1]
+	mulss xmm0, xmm1
+	cvtss2sd xmm0, xmm0
+	movsd xmm1, [rbp+16]
+	cvttsd2si rsi, xmm1
+	cvtsi2sd xmm1, rsi
+	subsd xmm0, xmm1
+	cvttsd2si rcx, xmm0
+	mov [rbx+8], rcx
+	sub rsp, 16
+	xor rsi, rsi
+	lea rdi, [rsp+16]
+	call nanosleep
+	mov [rsp+0], rax
+	add rsp, 16
+	.L0:
+	leave
+	ret
+
+global wait_milliseconds:function
+wait_milliseconds:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 16
+	lea rbx, [rsp+0]
+	movsd xmm0, [rbp+16]
+	mov rsi, 0x3e8
+	cvtsi2sd xmm1, rsi
+	divsd xmm0, xmm1
+	cvttsd2si rcx, xmm0
+	mov [rbx+0], rcx
+	cvtsd2ss xmm0, [rbp+16]
+	cvtsd2ss xmm1, [FP3]
+	mulss xmm0, xmm1
+	cvtss2sd xmm0, xmm0
+	cvttsd2si rcx, xmm0
+	mov [rbx+8], rcx
+	sub rsp, 16
+	xor rsi, rsi
+	lea rdi, [rsp+16]
+	call nanosleep
+	mov [rsp+0], rax
+	add rsp, 16
+	.L0:
+	leave
+	ret
+
 global string.ref_cnt:function
 string.ref_cnt:
 	push rbp
@@ -865,7 +1009,7 @@ string.print:
 	mov rdx, [rbx+0]
 	mov rbx, [rbp+16]
 	mov rsi, [rbx+8]
-	mov rdi, STR3
+	mov rdi, STR5
 	call printf
 	mov [rsp+0], rax
 	add rsp, 16
@@ -1494,7 +1638,7 @@ print_format:
 	xor rax, rax
 	mov rcx, [rbp+16]
 	mov rdx, [rsp+24]
-	mov rsi, STR3
+	mov rsi, STR5
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1515,7 +1659,7 @@ print_format:
 	mov rcx, [rsp+40]
 	inc QWORD [rsp+40]
 	mov rdx, [rbx+rcx*8]
-	mov rsi, STR4
+	mov rsi, STR6
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1536,7 +1680,7 @@ print_format:
 	mov rcx, [rsp+40]
 	inc QWORD [rsp+40]
 	mov rdx, [rbx+rcx*8]
-	mov rsi, STR5
+	mov rsi, STR7
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1557,7 +1701,7 @@ print_format:
 	mov rcx, [rsp+40]
 	inc QWORD [rsp+40]
 	mov rdx, [rbx+rcx*8]
-	mov rsi, STR6
+	mov rsi, STR8
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1578,7 +1722,7 @@ print_format:
 	mov rcx, [rsp+40]
 	inc QWORD [rsp+40]
 	mov rdx, [rbx+rcx*8]
-	mov rsi, STR7
+	mov rsi, STR9
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1641,7 +1785,7 @@ print_format:
 	je .L14
 	sub rsp, 16
 	xor rax, rax
-	mov rsi, STR8
+	mov rsi, STR10
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1650,7 +1794,7 @@ print_format:
 	.L14:
 	sub rsp, 16
 	xor rax, rax
-	mov rsi, STR9
+	mov rsi, STR11
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1672,7 +1816,7 @@ print_format:
 	mov rcx, [rsp+40]
 	inc QWORD [rsp+40]
 	mov rdx, [rbx+rcx*8]
-	mov rsi, STR10
+	mov rsi, STR12
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1701,7 +1845,7 @@ print_format:
 	movsd xmm0, [rsp+0]
 	add rsp, 32
 	inc al
-	mov rsi, STR11
+	mov rsi, STR13
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1723,7 +1867,7 @@ print_format:
 	inc QWORD [rsp+40]
 	movsd xmm0, [rbx+rcx*8]
 	inc al
-	mov rsi, STR11
+	mov rsi, STR13
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1745,7 +1889,7 @@ print_format:
 	inc QWORD [rsp+40]
 	movsd xmm0, [rbx+rcx*8]
 	inc al
-	mov rsi, STR12
+	mov rsi, STR14
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1783,7 +1927,7 @@ print_format:
 	test bl, bl
 	je .L21
 	mov rbx, 0x1
-	mov rcx, STR13
+	mov rcx, STR15
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -1801,7 +1945,7 @@ print_format:
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
 	mov rdx, [rsp+24]
-	mov rsi, STR14
+	mov rsi, STR16
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1861,7 +2005,7 @@ print_format:
 	xor rax, rax
 	mov rcx, [rsp+24]
 	mov rdx, [rsp+40]
-	mov rsi, STR3
+	mov rsi, STR5
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1926,7 +2070,7 @@ print_format:
 	mov rbx, [rsp+24]
 	inc QWORD [rsp+24]
 	movzx rdx, BYTE [rbx]
-	mov rsi, STR15
+	mov rsi, STR17
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1963,7 +2107,7 @@ print_format:
 	movsd xmm0, [rbx+rcx*8]
 	inc al
 	mov rdx, [rsp+24]
-	mov rsi, STR16
+	mov rsi, STR18
 	mov rdi, [rbp+32]
 	call fprintf
 	mov [rsp+0], rax
@@ -1971,7 +2115,7 @@ print_format:
 	jmp .L27
 	.L36:
 	mov rbx, 0x1
-	mov rcx, STR17
+	mov rcx, STR19
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -1980,7 +2124,7 @@ print_format:
 	jmp .L6
 	.L25:
 	mov rbx, 0x1
-	mov rcx, STR17
+	mov rcx, STR19
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -2121,7 +2265,7 @@ sprint_format:
 	xor rax, rax
 	mov r8, [rbp+16]
 	mov rcx, [rsp+24]
-	mov rdx, STR3
+	mov rdx, STR5
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2149,7 +2293,7 @@ sprint_format:
 	mov rsi, [rsp+56]
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
-	mov rdx, STR4
+	mov rdx, STR6
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2177,7 +2321,7 @@ sprint_format:
 	mov rsi, [rsp+56]
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
-	mov rdx, STR5
+	mov rdx, STR7
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2205,7 +2349,7 @@ sprint_format:
 	mov rsi, [rsp+56]
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
-	mov rdx, STR6
+	mov rdx, STR8
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2233,7 +2377,7 @@ sprint_format:
 	mov rsi, [rsp+56]
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
-	mov rdx, STR7
+	mov rdx, STR9
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2266,7 +2410,7 @@ sprint_format:
 	inc QWORD [rsp+56]
 	mov rdi, [rbx+rsi*8]
 	mov rcx, [rdi+8]
-	mov rdx, STR3
+	mov rdx, STR5
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2313,7 +2457,7 @@ sprint_format:
 	sub rsp, 16
 	mov [rsp+8], rbx
 	xor rax, rax
-	mov rdx, STR8
+	mov rdx, STR10
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2329,7 +2473,7 @@ sprint_format:
 	sub rsp, 16
 	mov [rsp+8], rbx
 	xor rax, rax
-	mov rdx, STR9
+	mov rdx, STR11
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2358,7 +2502,7 @@ sprint_format:
 	mov rsi, [rsp+56]
 	inc QWORD [rsp+56]
 	mov rcx, [rbx+rsi*8]
-	mov rdx, STR10
+	mov rdx, STR12
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2394,7 +2538,7 @@ sprint_format:
 	movsd xmm0, [rsp+0]
 	add rsp, 32
 	inc al
-	mov rdx, STR11
+	mov rdx, STR13
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2423,7 +2567,7 @@ sprint_format:
 	inc QWORD [rsp+56]
 	movsd xmm0, [rbx+rcx*8]
 	inc al
-	mov rdx, STR11
+	mov rdx, STR13
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2452,7 +2596,7 @@ sprint_format:
 	inc QWORD [rsp+56]
 	movsd xmm0, [rbx+rcx*8]
 	inc al
-	mov rdx, STR12
+	mov rdx, STR14
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2495,7 +2639,7 @@ sprint_format:
 	test bl, bl
 	je .L22
 	mov rbx, 0x1
-	mov rcx, STR13
+	mov rcx, STR15
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -2515,7 +2659,7 @@ sprint_format:
 	inc QWORD [rsp+72]
 	mov r8, [rbx+rcx*8]
 	mov rcx, [rsp+24]
-	mov rdx, STR14
+	mov rdx, STR16
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2580,7 +2724,7 @@ sprint_format:
 	xor rax, rax
 	mov r8, [rsp+24]
 	mov rcx, [rsp+40]
-	mov rdx, STR3
+	mov rdx, STR5
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2648,7 +2792,7 @@ sprint_format:
 	mov rbx, [rsp+40]
 	inc QWORD [rsp+40]
 	movzx rcx, BYTE [rbx]
-	mov rdx, STR15
+	mov rdx, STR17
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2688,7 +2832,7 @@ sprint_format:
 	movsd xmm0, [rbx+rcx*8]
 	inc al
 	mov rcx, [rsp+24]
-	mov rdx, STR16
+	mov rdx, STR18
 	mov rsi, [rbp+40]
 	mov rdi, [rbp+32]
 	call snprintf
@@ -2701,7 +2845,7 @@ sprint_format:
 	jmp .L28
 	.L37:
 	mov rbx, 0x1
-	mov rcx, STR17
+	mov rcx, STR19
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -2710,7 +2854,7 @@ sprint_format:
 	jmp .L7
 	.L26:
 	mov rbx, 0x1
-	mov rcx, STR17
+	mov rcx, STR19
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -2875,7 +3019,7 @@ vector.reserve:
 	mov rdi, [rbp+24]
 	mov rsi, [rdi+16]
 	cvtsi2ss xmm0, rsi
-	cvtsd2ss xmm1, [FP1]
+	cvtsd2ss xmm1, [FP4]
 	mulss xmm0, xmm1
 	cvtss2sd xmm0, xmm0
 	cvttsd2si rcx, xmm0
@@ -3027,7 +3171,7 @@ vector.at:
 	test bl, bl
 	je .L3
 	mov rbx, 0x3
-	mov rcx, STR18
+	mov rcx, STR20
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -3082,7 +3226,7 @@ vector.pop:
 	test bl, bl
 	je .L1
 	mov rbx, 0x3
-	mov rcx, STR19
+	mov rcx, STR21
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -3216,7 +3360,7 @@ vector.insert:
 	test bl, bl
 	je .L5
 	mov rbx, 0x3
-	mov rcx, STR20
+	mov rcx, STR22
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -3328,7 +3472,7 @@ vector.remove:
 	test bl, bl
 	je .L3
 	mov rbx, 0x3
-	mov rcx, STR21
+	mov rcx, STR23
 	mov rax, rbx
 	mov rdx, rcx
 	call __exception_throw
@@ -3538,6 +3682,7 @@ extern log:function
 extern ecvt_r:function
 extern strerror:function
 extern stpcpy:function
+extern nanosleep:function
 extern sprintf:function
 extern strnlen:function
 extern vsnprintf:function
@@ -3556,8 +3701,10 @@ extern strndup:function
 extern fminf:function
 extern fwrite:function
 extern fputs:function
+extern ctime:function
 extern expf:function
 extern coshf:function
+extern timer_delete:function
 extern mkstemps:function
 extern log2:function
 extern rand_r:function
@@ -3568,6 +3715,7 @@ extern pow:function
 extern a64l:function
 extern strsignal:function
 extern rename:function
+extern timespec_get:function
 extern hypotf:function
 extern fclose:function
 extern strtoul:function
@@ -3589,21 +3737,25 @@ extern fflush:function
 extern getline:function
 extern atanf:function
 extern memset:function
+extern localtime_r:function
 extern fseek:function
 extern ftrylockfile:function
 extern llabs:function
 extern strcasestr:function
 extern putc_unlocked:function
 extern sqrtf:function
+extern clock_nanosleep:function
 extern realpath:function
 extern stpncpy:function
 extern __overflow:function
 extern strncpy:function
 extern feof_unlocked:function
+extern gmtime_r:function
 extern setenv:function
 extern fread_unlocked:function
 extern fmemopen:function
 extern l64a:function
+extern asctime_r:function
 extern malloc:function
 extern unsetenv:function
 extern fprintf:function
@@ -3616,13 +3768,16 @@ extern div:function
 extern ceilf:function
 extern log10:function
 extern tan:function
+extern timegm:function
 extern strchrnul:function
 extern modf:function
+extern mktime:function
 extern logf:function
 extern setbuf:function
 extern vprintf:function
 extern putchar_unlocked:function
 extern fmodf:function
+extern clock:function
 extern renameat:function
 extern mktemp:function
 extern __stpncpy:function
@@ -3637,6 +3792,7 @@ extern fmaxf:function
 extern sinh:function
 extern vsscanf:function
 extern gcvt:function
+extern timer_create:function
 extern drand48:function
 extern strcmp:function
 extern open_memstream:function
@@ -3652,6 +3808,7 @@ extern fabsf:function
 extern floor:function
 extern explicit_bzero:function
 extern ferror_unlocked:function
+extern main:function
 extern srandom_r:function
 extern ftello:function
 extern pclose:function
@@ -3677,6 +3834,8 @@ extern tgamma:function
 extern fopen:function
 extern srand:function
 extern abort:function
+extern tzset:function
+extern clock_gettime:function
 extern mempcpy:function
 extern atoll:function
 extern memchr:function
@@ -3687,11 +3846,14 @@ extern popen:function
 extern free:function
 extern getc:function
 extern strcoll:function
+extern gmtime:function
+extern ctime_r:function
 extern clearerr_unlocked:function
 extern qfcvt:function
 extern system:function
 extern drand48_r:function
 extern fmod:function
+extern clock_settime:function
 extern erand48_r:function
 extern fgetc:function
 extern __getdelim:function
@@ -3701,11 +3863,13 @@ extern memcpy:function
 extern jrand48_r:function
 extern mbtowc:function
 extern memset_explicit:function
+extern clock_getcpuclockid:function
 extern seed48:function
 extern lrand48_r:function
 extern memccpy:function
 extern vfprintf:function
 extern mrand48_r:function
+extern time:function
 extern nrand48_r:function
 extern fscanf:function
 extern tempnam:function
@@ -3723,6 +3887,7 @@ extern fgets:function
 extern _Exit:function
 extern __mempcpy:function
 extern log2f:function
+extern timelocal:function
 extern ceil:function
 extern memmem:function
 extern vscanf:function
@@ -3733,11 +3898,14 @@ extern atan:function
 extern ctermid:function
 extern strrchr:function
 extern floorf:function
+extern difftime:function
 extern rewind:function
 extern getenv:function
 extern log10f:function
 extern tanf:function
 extern getdelim:function
+extern strftime:function
+extern timer_gettime:function
 extern ferror:function
 extern funlockfile:function
 extern printf:function
@@ -3746,6 +3914,8 @@ extern initstate:function
 extern strchr:function
 extern dprintf:function
 extern putchar:function
+extern localtime:function
+extern timer_settime:function
 extern atan2f:function
 extern getsubopt:function
 extern sscanf:function
@@ -3758,6 +3928,7 @@ extern strcpy:function
 extern exp2f:function
 extern cos:function
 extern ungetc:function
+extern asctime:function
 extern strncmp:function
 extern strtoull:function
 extern strspn:function
@@ -3772,6 +3943,7 @@ extern strcat:function
 extern asinf:function
 extern wcstombs:function
 extern qecvt_r:function
+extern clock_getres:function
 extern jrand48:function
 extern lldiv:function
 extern fflush_unlocked:function
@@ -3803,6 +3975,7 @@ extern strtoq:function
 extern calloc:function
 extern roundf:function
 extern setlinebuf:function
+extern timer_getoverrun:function
 extern mbstowcs:function
 extern fcvt:function
 extern snprintf:function
@@ -3810,6 +3983,7 @@ extern strtoll:function
 extern fputc_unlocked:function
 extern strxfrm:function
 extern atan2:function
+extern dysize:function
 extern perror:function
 extern __exception_push:function
 extern __exception_pop:function
@@ -3823,6 +3997,12 @@ extern stdin:data
 extern stdout:data
 extern stderr:data
 extern signgam:data
+extern __tzname:data
+extern __daylight:data
+extern __timezone:data
+extern tzname:data
+extern daylight:data
+extern timezone:data
 extern FILE:data
 extern fixed:data
 extern string:data
@@ -3844,59 +4024,71 @@ STR2:
 db "FILE.open() : Failed to open file",0
 dd 0
 STR3:
+db "get_seconds() : Failed to get time",0
+times 3 db 0
+STR4:
+db "get_milliseconds() : Failed to get time",0
+times 6 db 0
+STR5:
 db "%.*s",0
 db 0
-STR4:
+STR6:
 db "%li",0
 dw 0
-STR5:
+STR7:
 db "%lu",0
 dw 0
-STR6:
+STR8:
 db "%lx",0
 dw 0
-STR7:
+STR9:
 db "%s",0
 times 3 db 0
-STR8:
+STR10:
 db "true",0
 db 0
-STR9:
+STR11:
 db "false",0
-STR10:
+STR12:
 db "%lb",0
 dw 0
-STR11:
+STR13:
 db "%F",0
 times 3 db 0
-STR12:
+STR14:
 db "%g",0
 times 3 db 0
-STR13:
-db "Expected in to be in the range [1, 9] in format specifier %0n",0
-STR14:
-db "%0*lu",0
 STR15:
+db "Expected in to be in the range [1, 9] in format specifier %0n",0
+STR16:
+db "%0*lu",0
+STR17:
 db "%x",0
 times 3 db 0
-STR16:
+STR18:
 db "%.*F",0
 db 0
-STR17:
+STR19:
 db "Unexpected format specifier",0
 dw 0
-STR18:
+STR20:
 db "vector.at() : Index out of range",0
 times 5 db 0
-STR19:
+STR21:
 db "vector.pop() : No item to pop",0
-STR20:
+STR22:
 db "vector.insert() : Index out of range",0
 db 0
-STR21:
+STR23:
 db "vector.remove() : Index out of range",0
 db 0
 FP0:
 dq 32768.0000000000
 FP1:
+dq 1000000000.0000000000
+FP2:
+dq 1000.0000000000
+FP3:
+dq 1000000.0000000000
+FP4:
 dq 2.0000000000

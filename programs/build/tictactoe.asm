@@ -686,6 +686,7 @@ extern log:function
 extern ecvt_r:function
 extern strerror:function
 extern stpcpy:function
+extern nanosleep:function
 extern sprintf:function
 extern strnlen:function
 extern vsnprintf:function
@@ -705,8 +706,10 @@ extern strndup:function
 extern fminf:function
 extern fwrite:function
 extern fputs:function
+extern ctime:function
 extern expf:function
 extern coshf:function
+extern timer_delete:function
 extern mkstemps:function
 extern log2:function
 extern rand_r:function
@@ -717,6 +720,7 @@ extern pow:function
 extern a64l:function
 extern strsignal:function
 extern rename:function
+extern timespec_get:function
 extern hypotf:function
 extern fclose:function
 extern is_printable:function
@@ -732,6 +736,7 @@ extern reallocarray:function
 extern strtouq:function
 extern labs:function
 extern qecvt:function
+extern wait_seconds:function
 extern acos:function
 extern vfscanf:function
 extern arc4random_buf:function
@@ -739,6 +744,7 @@ extern fflush:function
 extern getline:function
 extern atanf:function
 extern memset:function
+extern localtime_r:function
 extern is_num:function
 extern fseek:function
 extern ftrylockfile:function
@@ -746,15 +752,18 @@ extern llabs:function
 extern strcasestr:function
 extern putc_unlocked:function
 extern sqrtf:function
+extern clock_nanosleep:function
 extern realpath:function
 extern stpncpy:function
 extern __overflow:function
 extern strncpy:function
 extern feof_unlocked:function
+extern gmtime_r:function
 extern setenv:function
 extern fread_unlocked:function
 extern fmemopen:function
 extern l64a:function
+extern asctime_r:function
 extern malloc:function
 extern unsetenv:function
 extern fprintf:function
@@ -767,13 +776,16 @@ extern div:function
 extern ceilf:function
 extern log10:function
 extern tan:function
+extern timegm:function
 extern strchrnul:function
 extern modf:function
+extern mktime:function
 extern logf:function
 extern setbuf:function
 extern vprintf:function
 extern putchar_unlocked:function
 extern fmodf:function
+extern clock:function
 extern renameat:function
 extern mktemp:function
 extern __stpncpy:function
@@ -788,9 +800,11 @@ extern fmaxf:function
 extern sinh:function
 extern vsscanf:function
 extern gcvt:function
+extern timer_create:function
 extern drand48:function
 extern print_format:function
 extern strcmp:function
+extern wait_milliseconds:function
 extern strfind:function
 extern open_memstream:function
 extern vsprintf:function
@@ -816,6 +830,7 @@ extern atoi:function
 extern exp:function
 extern cosh:function
 extern remove:function
+extern get_seconds:function
 extern flockfile:function
 extern atol:function
 extern lcong48_r:function
@@ -831,6 +846,8 @@ extern tgamma:function
 extern fopen:function
 extern srand:function
 extern abort:function
+extern tzset:function
+extern clock_gettime:function
 extern mempcpy:function
 extern atoll:function
 extern memchr:function
@@ -842,11 +859,15 @@ extern popen:function
 extern free:function
 extern getc:function
 extern strcoll:function
+extern gmtime:function
+extern ctime_r:function
 extern clearerr_unlocked:function
 extern qfcvt:function
 extern system:function
+extern get_milliseconds:function
 extern drand48_r:function
 extern fmod:function
+extern clock_settime:function
 extern erand48_r:function
 extern fgetc:function
 extern __getdelim:function
@@ -857,12 +878,14 @@ extern to_lower:function
 extern jrand48_r:function
 extern mbtowc:function
 extern memset_explicit:function
+extern clock_getcpuclockid:function
 extern seed48:function
 extern input_char:function
 extern lrand48_r:function
 extern memccpy:function
 extern vfprintf:function
 extern mrand48_r:function
+extern time:function
 extern nrand48_r:function
 extern fscanf:function
 extern strequal:function
@@ -881,6 +904,7 @@ extern fgets:function
 extern _Exit:function
 extern __mempcpy:function
 extern log2f:function
+extern timelocal:function
 extern sprintln:function
 extern ceil:function
 extern memmem:function
@@ -892,12 +916,15 @@ extern atan:function
 extern ctermid:function
 extern strrchr:function
 extern floorf:function
+extern difftime:function
 extern rewind:function
 extern getenv:function
 extern log10f:function
 extern tanf:function
 extern getdelim:function
+extern strftime:function
 extern to_upper:function
+extern timer_gettime:function
 extern ferror:function
 extern input:function
 extern funlockfile:function
@@ -907,6 +934,8 @@ extern initstate:function
 extern strchr:function
 extern dprintf:function
 extern putchar:function
+extern localtime:function
+extern timer_settime:function
 extern atan2f:function
 extern getsubopt:function
 extern sscanf:function
@@ -920,6 +949,7 @@ extern strcpy:function
 extern exp2f:function
 extern cos:function
 extern ungetc:function
+extern asctime:function
 extern strncmp:function
 extern strtoull:function
 extern strspn:function
@@ -934,6 +964,7 @@ extern strcat:function
 extern asinf:function
 extern wcstombs:function
 extern qecvt_r:function
+extern clock_getres:function
 extern jrand48:function
 extern lldiv:function
 extern fflush_unlocked:function
@@ -970,6 +1001,7 @@ extern calloc:function
 extern roundf:function
 extern randint:function
 extern setlinebuf:function
+extern timer_getoverrun:function
 extern mbstowcs:function
 extern fcvt:function
 extern snprintf:function
@@ -977,12 +1009,14 @@ extern strtoll:function
 extern fputc_unlocked:function
 extern strxfrm:function
 extern atan2:function
+extern dysize:function
 extern is_alnum:function
 extern perror:function
 extern FILE.print:function
 extern FILE.println:function
 extern FILE.read:function
 extern FILE.write:function
+extern FILE.flush:function
 extern FILE.close:function
 extern string.print:function
 extern string.fprint:function
@@ -1036,6 +1070,12 @@ extern stdin:data
 extern stdout:data
 extern stderr:data
 extern signgam:data
+extern __tzname:data
+extern __daylight:data
+extern __timezone:data
+extern tzname:data
+extern daylight:data
+extern timezone:data
 global game:data
 game:
 times 9 db 0

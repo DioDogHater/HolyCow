@@ -20,25 +20,24 @@ global TTY.unblock_stdin:function
 TTY.unblock_stdin:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	mov rbx, 0x4
-	mov [rsp+16], rbx
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	mov rbx, 0x3
-	mov [rsp+16], rbx
-	xor rbx, rbx
-	mov [rsp+24], rbx
+	sub rsp, 16
+	sub rsp, 16
+	xor rdx, rdx
+	mov rsi, 0x3
+	xor rdi, rdi
 	call fcntl
-	mov rbx, [rsp+0]
-	add rsp, 32
-	or rbx, 0x800
-	mov [rsp+24], rbx
+	mov [rsp+0], rax
+	mov ebx, [rsp+0]
+	add rsp, 16
+	or ebx, 0x800
+	mov [rsp+12], ebx
+	sub rsp, 16
+	mov edx, DWORD [rsp+28]
+	mov rsi, 0x4
+	xor rdi, rdi
 	call fcntl
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -47,25 +46,24 @@ global TTY.block_stdin:function
 TTY.block_stdin:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	mov rbx, 0x4
-	mov [rsp+16], rbx
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	mov rbx, 0x3
-	mov [rsp+16], rbx
-	xor rbx, rbx
-	mov [rsp+24], rbx
+	sub rsp, 16
+	sub rsp, 16
+	xor rdx, rdx
+	mov rsi, 0x3
+	xor rdi, rdi
 	call fcntl
-	mov rbx, [rsp+0]
-	add rsp, 32
-	and rbx, 0xfffffffffffff7ff
-	mov [rsp+24], rbx
+	mov [rsp+0], rax
+	mov ebx, [rsp+0]
+	add rsp, 16
+	and ebx, 0xfffff7ff
+	mov [rsp+12], ebx
+	sub rsp, 16
+	mov edx, DWORD [rsp+28]
+	mov rsi, 0x4
+	xor rdi, rdi
 	call fcntl
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -74,15 +72,13 @@ global TTY.restore_old:function
 TTY.restore_old:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	xor rbx, rbx
-	mov [rsp+16], rbx
-	lea rbx, [TTY+0]
-	mov [rsp+24], rbx
+	sub rsp, 16
+	lea rdx, [TTY+0]
+	xor rsi, rsi
+	xor rdi, rdi
 	call tcsetattr
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -91,29 +87,12 @@ global TTY.raw_input:function
 TTY.raw_input:
 	push rbp
 	mov rbp, rsp
-	lea rcx, [TTY+0]
-	mov ebx, DWORD [rcx+0]
-	mov rcx, 0xdada
-	cmp rbx, rcx
-	sete bl
-	test bl, bl
-	je .L1
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	lea rbx, [TTY+0]
-	mov [rsp+16], rbx
+	sub rsp, 16
+	lea rsi, [TTY+0]
+	xor rdi, rdi
 	call tcgetattr
-	add rsp, 32
-	.L1:
-	.L2:
-	lea rcx, [TTY+56]
-	mov ebx, DWORD [rcx+0]
-	mov rcx, 0xdada
-	cmp rbx, rcx
-	sete bl
-	test bl, bl
-	je .L3
+	mov [rsp+0], rax
+	add rsp, 16
 	lea rbx, [TTY+56]
 	lea r8, [TTY+0]
 	cld
@@ -121,22 +100,15 @@ TTY.raw_input:
 	lea rsi, [r8]
 	mov rcx, 7
 	rep movsq
-	lea rbx, [TTY+56]
-	lea rsi, [TTY+56]
-	mov ecx, [rsi+12]
-	and ecx, 0xfffffff5
-	mov [rbx+12], ecx
-	.L3:
-	.L4:
-	sub rsp, 32
-	xor rbx, rbx
-	mov [rsp+8], rbx
-	xor rbx, rbx
-	mov [rsp+16], rbx
-	lea rbx, [TTY+56]
-	mov [rsp+24], rbx
+	lea rdi, [TTY+56]
+	call cfmakeraw
+	sub rsp, 16
+	lea rdx, [TTY+56]
+	xor rsi, rsi
+	xor rdi, rdi
 	call tcsetattr
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -295,16 +267,14 @@ Input.get:
 	sub rsp, 48
 	xor ebx, ebx
 	mov [Input+0], ebx
-	sub rsp, 32
-	mov rbx, QWORD [stdin]
-	mov [rsp+8], rbx
-	lea rbx, [rsp+56]
-	mov [rsp+16], rbx
-	mov rbx, 0x18
-	mov [rsp+24], rbx
-	call File.read
+	sub rsp, 16
+	mov rdx, 0x18
+	lea rsi, [rsp+40]
+	xor rdi, rdi
+	call read
+	mov [rsp+0], rax
 	mov rbx, [rsp+0]
-	add rsp, 32
+	add rsp, 16
 	mov [rsp+16], rbx
 	mov rbx, [rsp+16]
 	xor rcx, rcx
@@ -538,15 +508,13 @@ global Powerups.init:function
 Powerups.init:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	lea rbx, [Powerups+0]
-	mov [rsp+0], rbx
-	xor bl, bl
-	mov [rsp+8], bl
-	mov rbx, 0x80
-	mov [rsp+16], rbx
+	sub rsp, 16
+	mov rdx, 0x80
+	xor rsi, rsi
+	lea rdi, [Powerups+0]
 	call memset
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -714,15 +682,13 @@ global Blocks.init:function
 Blocks.init:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	lea rbx, [Blocks+0]
-	mov [rsp+0], rbx
-	mov bl, 0x1
-	mov [rsp+8], bl
-	mov rbx, 0x90
-	mov [rsp+16], rbx
+	sub rsp, 16
+	mov rdx, 0x90
+	mov rsi, 0x1
+	lea rdi, [Blocks+0]
 	call memset
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -1093,15 +1059,13 @@ global Balls.init:function
 Balls.init:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	lea rbx, [Balls+0]
-	mov [rsp+0], rbx
-	xor bl, bl
-	mov [rsp+8], bl
-	mov rbx, 0x140
-	mov [rsp+16], rbx
+	sub rsp, 16
+	mov rdx, 0x140
+	xor rsi, rsi
+	lea rdi, [Balls+0]
 	call memset
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -1220,24 +1184,17 @@ global Screen.clear:function
 Screen.clear:
 	push rbp
 	mov rbp, rsp
-	sub rsp, 32
-	lea rbx, [Screen+0]
-	mov [rsp+0], rbx
-	mov bl, 0x20
-	mov [rsp+8], bl
-	mov rbx, 0x3c0
-	mov [rsp+16], rbx
+	sub rsp, 16
+	mov rdx, 0x3c0
+	mov rsi, 0x20
+	lea rdi, [Screen+0]
 	call memset
-	add rsp, 32
+	mov [rsp+0], rax
+	add rsp, 16
 	sub rsp, 16
 	mov rbx, STR1
 	mov [rsp+0], rbx
 	call print
-	add rsp, 16
-	sub rsp, 16
-	mov rbx, QWORD [stdout]
-	mov [rsp+0], rbx
-	call File.flush
 	add rsp, 16
 	.L0:
 	leave
@@ -1415,21 +1372,13 @@ Screen.print:
 	dec rbx
 	jmp .L19
 	.L21:
-	sub rsp, 48
+	sub rsp, 16
 	mov rbx, STR3
 	mov [rsp+0], rbx
 	mov rbx, QWORD [Game+8]
 	mov [rsp+8], rbx
-	mov rbx, 0x18
-	mov [rsp+16], rbx
-	mov rbx, 0x3d
-	mov [rsp+24], rbx
-	mov rbx, 0x18
-	mov [rsp+32], rbx
-	mov rbx, 0x3d
-	mov [rsp+40], rbx
 	call println
-	add rsp, 48
+	add rsp, 16
 	.L0:
 	leave
 	ret
@@ -1485,22 +1434,18 @@ main:
 	je .L7
 	call Screen.clear
 	call Screen.print
-	sub rsp, 32
+	sub rsp, 16
 	mov rbx, STR4
 	mov [rsp+0], rbx
-	mov rbx, 0x2e
-	mov [rsp+8], rbx
-	mov rbx, 0x2d
-	mov [rsp+16], rbx
 	call println
-	add rsp, 32
+	add rsp, 16
 	jmp .L2
 	.L7:
 	.L8:
 	sub rsp, 16
 	movsd xmm0, [FP0]
 	movsd [rsp+0], xmm0
-	call sleep
+	call wait_seconds
 	add rsp, 16
 	lea rcx, [Game+16]
 	mov rbx, [rcx]
@@ -1514,87 +1459,472 @@ main:
 	ret
 
 
+extern putc:function
+extern vasprintf:function
+extern fseeko:function
+extern fileno:function
+extern nice:function
+extern sprint:function
+extern setgid:function
+extern fputc:function
 extern log:function
-extern get_allocated_heap:function
+extern getuid:function
+extern ecvt_r:function
+extern strerror:function
+extern stpcpy:function
 extern nanosleep:function
+extern sprintf:function
+extern strnlen:function
+extern cfsetspeed:function
+extern cfgetospeed:function
+extern vsnprintf:function
 extern sin:function
-extern print_char:function
-extern trunc:function
+extern cbrt:function
+extern puts:function
+extern wctomb:function
+extern copysign:function
+extern setsid:function
+extern vdprintf:function
+extern setstate:function
+extern strcspn:function
 extern print:function
-extern set_rounding:function
-extern pow:function
+extern mblen:function
+extern rpmatch:function
+extern putw:function
+extern strndup:function
+extern fminf:function
+extern fwrite:function
+extern fputs:function
+extern ctime:function
+extern access:function
+extern sbrk:function
+extern expf:function
+extern coshf:function
+extern timer_delete:function
+extern mkstemps:function
+extern log2:function
+extern cfsetospeed:function
+extern rand_r:function
+extern erand48:function
+extern quick_exit:function
 extern memmove:function
+extern pow:function
+extern a64l:function
+extern strsignal:function
+extern rename:function
+extern getpagesize:function
+extern timespec_get:function
 extern sleep:function
+extern hypotf:function
+extern fclose:function
 extern is_printable:function
-extern get_free_heap:function
+extern strtoul:function
+extern tmpnam_r:function
+extern mrand48:function
+extern aligned_alloc:function
+extern getloadavg:function
+extern setvbuf:function
+extern memcmp:function
+extern gethostname:function
+extern getgroups:function
 extern random:function
-extern is_num:function
+extern reallocarray:function
+extern strtouq:function
+extern labs:function
+extern qecvt:function
+extern wait_seconds:function
+extern fchown:function
+extern acos:function
+extern vfscanf:function
+extern arc4random_buf:function
+extern fflush:function
+extern getline:function
+extern atanf:function
+extern closefrom:function
 extern memset:function
-extern string_to_double:function
+extern localtime_r:function
+extern is_num:function
+extern sethostname:function
+extern fseek:function
+extern ftrylockfile:function
+extern llabs:function
+extern strcasestr:function
+extern putc_unlocked:function
+extern sqrtf:function
+extern clock_nanosleep:function
+extern realpath:function
+extern stpncpy:function
+extern __overflow:function
+extern strncpy:function
+extern pathconf:function
+extern feof_unlocked:function
+extern gmtime_r:function
+extern lseek:function
+extern daemon:function
+extern setenv:function
+extern fread_unlocked:function
+extern fmemopen:function
+extern l64a:function
+extern asctime_r:function
 extern malloc:function
+extern unsetenv:function
+extern fprintf:function
+extern fpathconf:function
+extern getlogin:function
+extern getdomainname:function
 extern exit:function
+extern fdopen:function
+extern read:function
+extern symlinkat:function
+extern setstate_r:function
+extern pause:function
+extern getcwd:function
+extern rmdir:function
+extern strncat:function
+extern fread:function
+extern div:function
+extern ceilf:function
+extern log10:function
 extern tan:function
-extern int_to_string:function
-extern string_to_int:function
-extern msleep:function
+extern timegm:function
+extern cfgetispeed:function
+extern strchrnul:function
+extern tcdrain:function
+extern setdomainname:function
+extern modf:function
+extern tcsendbreak:function
+extern fexecve:function
+extern mktime:function
+extern symlink:function
+extern logf:function
+extern setbuf:function
+extern vprintf:function
+extern putchar_unlocked:function
+extern write:function
+extern fmodf:function
+extern clock:function
+extern pread:function
+extern renameat:function
+extern mktemp:function
 extern usleep:function
+extern endusershell:function
+extern __stpncpy:function
+extern cfsetispeed:function
+extern clearenv:function
+extern sinf:function
+extern fileno_unlocked:function
+extern execl:function
+extern getchar_unlocked:function
+extern random_r:function
+extern mkdtemp:function
+extern strstr:function
+extern fmaxf:function
+extern sinh:function
 extern tcgetattr:function
+extern vsscanf:function
+extern gcvt:function
+extern timer_create:function
+extern drand48:function
 extern print_format:function
+extern close:function
 extern fcntl:function
+extern tcgetsid:function
+extern getpass:function
 extern strcmp:function
+extern tcflush:function
+extern getegid:function
+extern wait_milliseconds:function
 extern strfind:function
+extern pwrite:function
+extern execv:function
+extern open_memstream:function
+extern vsprintf:function
 extern absf:function
-extern print_fixed:function
+extern fgetc_unlocked:function
+extern lrand48:function
+extern tgammaf:function
+extern sync:function
 extern tcsetattr:function
+extern isatty:function
 extern absi:function
+extern chown:function
+extern strsep:function
+extern __stpcpy:function
+extern putenv:function
+extern fabsf:function
 extern floor:function
+extern explicit_bzero:function
+extern linkat:function
+extern setusershell:function
+extern fsync:function
+extern ferror_unlocked:function
+extern srandom_r:function
+extern sysconf:function
+extern setegid:function
+extern ftello:function
+extern pclose:function
+extern unlinkat:function
+extern truncate:function
+extern getdtablesize:function
+extern atof:function
+extern getlogin_r:function
+extern cosf:function
+extern asin:function
+extern revoke:function
+extern ftruncate:function
+extern atoi:function
+extern exp:function
+extern cosh:function
+extern remove:function
+extern get_seconds:function
+extern pipe:function
+extern flockfile:function
+extern tcflow:function
+extern atol:function
+extern lcong48_r:function
+extern tcgetpgrp:function
+extern tmpfile:function
+extern strlcpy:function
+extern cbrtf:function
 extern open:function
-extern uint_to_string:function
+extern fork:function
+extern __memcmpeq:function
+extern srandom:function
+extern getgid:function
+extern qfcvt_r:function
+extern __strtok_r:function
+extern execle:function
+extern ftell:function
+extern tgamma:function
+extern fopen:function
+extern srand:function
+extern abort:function
+extern tzset:function
 extern clock_gettime:function
+extern mempcpy:function
+extern getwd:function
+extern atoll:function
+extern memchr:function
+extern tcsetpgrp:function
+extern strlcat:function
 extern strdfind:function
+extern finite:function
+extern confstr:function
+extern feof:function
+extern getsid:function
+extern execlp:function
+extern popen:function
 extern free:function
-extern flush_stdout:function
-extern to_lower:function
+extern ttyname:function
+extern getc:function
+extern strcoll:function
+extern gmtime:function
+extern ctime_r:function
+extern ttyslot:function
+extern clearerr_unlocked:function
+extern qfcvt:function
+extern getpgid:function
+extern system:function
+extern get_milliseconds:function
+extern setreuid:function
+extern drand48_r:function
+extern fmod:function
+extern clock_settime:function
+extern erand48_r:function
+extern vfork:function
+extern fgetc:function
+extern __getdelim:function
+extern arc4random_uniform:function
+extern __uflow:function
 extern memcpy:function
+extern to_lower:function
+extern gethostid:function
+extern jrand48_r:function
+extern mbtowc:function
+extern memset_explicit:function
+extern clock_getcpuclockid:function
+extern profil:function
+extern seed48:function
 extern input_char:function
+extern lrand48_r:function
+extern memccpy:function
+extern setuid:function
+extern vfprintf:function
+extern mrand48_r:function
 extern time:function
+extern chroot:function
+extern nrand48_r:function
+extern fchdir:function
+extern setpgid:function
+extern fscanf:function
 extern strequal:function
+extern tempnam:function
+extern ecvt:function
+extern copysignf:function
+extern hypot:function
+extern srand48_r:function
+extern abs:function
+extern getc_unlocked:function
+extern getw:function
+extern sethostid:function
+extern strtok_r:function
 extern strlen:function
-extern ioctl:function
+extern sinhf:function
+extern fgets:function
+extern _Exit:function
+extern __mempcpy:function
+extern log2f:function
+extern timelocal:function
+extern sprintln:function
+extern fchownat:function
+extern acct:function
+extern syscall:function
 extern ceil:function
-extern print_str:function
-extern _align:function
+extern memmem:function
+extern readlinkat:function
+extern vscanf:function
+extern strdup:function
+extern __getpgid:function
+extern srand48:function
+extern fcvt_r:function
+extern atan:function
+extern ctermid:function
+extern strrchr:function
+extern floorf:function
+extern difftime:function
+extern rewind:function
+extern getenv:function
+extern log10f:function
+extern tanf:function
+extern getdelim:function
+extern alarm:function
+extern strftime:function
 extern to_upper:function
-extern print_udecimal:function
+extern link:function
+extern timer_gettime:function
+extern ferror:function
 extern input:function
-extern print_decimal:function
+extern funlockfile:function
+extern printf:function
+extern strerror_r:function
+extern initstate:function
+extern strchr:function
+extern dprintf:function
+extern putchar:function
+extern _exit:function
+extern getpgrp:function
+extern localtime:function
+extern timer_settime:function
+extern dup2:function
+extern atan2f:function
+extern getsubopt:function
+extern getpid:function
+extern fdatasync:function
+extern sscanf:function
+extern __ctype_get_mb_cur_max:function
+extern seed48_r:function
+extern lcong48:function
+extern execve:function
 extern is_alpha:function
 extern realloc:function
-extern cos:function
+extern __asprintf:function
 extern strcpy:function
-extern print_double:function
-extern syscall1:function
-extern syscall2:function
-extern syscall3:function
+extern exp2f:function
+extern cos:function
+extern setpgrp:function
+extern setlogin:function
+extern ungetc:function
+extern asctime:function
+extern strncmp:function
+extern strtoull:function
+extern dup:function
+extern strspn:function
+extern fmin:function
+extern chdir:function
+extern scanf:function
+extern arc4random:function
+extern execvp:function
+extern fmax:function
+extern faccessat:function
+extern getppid:function
+extern freopen:function
+extern ldiv:function
+extern clearerr:function
+extern strcat:function
+extern asinf:function
+extern wcstombs:function
+extern crypt:function
+extern qecvt_r:function
+extern clock_getres:function
+extern getusershell:function
+extern jrand48:function
+extern lldiv:function
+extern fflush_unlocked:function
+extern posix_memalign:function
+extern fabs:function
+extern powf:function
+extern getchar:function
+extern nrand48:function
+extern exp2:function
+extern brk:function
+extern strtod:function
+extern valloc:function
+extern mkstemp:function
+extern strtof:function
+extern ualarm:function
+extern fwrite_unlocked:function
+extern rand:function
+extern qgcvt:function
+extern setbuffer:function
+extern initstate_r:function
+extern asprintf:function
+extern strtok:function
 extern println:function
-extern is_whitespace:function
+extern geteuid:function
+extern strtol:function
+extern strpbrk:function
 extern round:function
+extern is_whitespace:function
+extern sprint_format:function
 extern sqrt:function
 extern error:function
+extern readlink:function
+extern lchown:function
+extern strtold:function
+extern acosf:function
+extern tmpnam:function
+extern strtoq:function
+extern calloc:function
+extern roundf:function
+extern lockf:function
 extern randint:function
-extern print_hex:function
+extern setlinebuf:function
+extern timer_getoverrun:function
 extern cfmakeraw:function
+extern unlink:function
+extern getentropy:function
+extern mbstowcs:function
+extern fcvt:function
+extern seteuid:function
+extern ttyname_r:function
+extern snprintf:function
+extern strtoll:function
+extern fputc_unlocked:function
+extern strxfrm:function
 extern atan2:function
+extern setregid:function
+extern dysize:function
 extern is_alnum:function
-extern File.write:function
-extern File.read:function
-extern File.print:function
-extern File.println:function
-extern File.set_buffering:function
-extern File.get_buffering:function
-extern File.set_buffer:function
-extern File.flush:function
+extern vhangup:function
+extern perror:function
+extern FILE.print:function
+extern FILE.println:function
+extern FILE.read:function
+extern FILE.write:function
+extern FILE.flush:function
+extern FILE.close:function
 extern string.print:function
+extern string.fprint:function
 extern string.copy:function
 extern string.slice:function
 extern string.replace:function
@@ -1610,15 +1940,14 @@ extern vector.reserve:function
 extern vector.copy:function
 extern vector.in_range:function
 extern vector.at:function
-extern vector.pushback:function
-extern vector.popback:function
-extern vector.append_arr:function
 extern vector.append:function
+extern vector.pop:function
+extern vector.append_arr:function
+extern vector.append_vector:function
 extern vector.insert:function
 extern vector.remove:function
 extern vector.free:function
-extern File.open:function
-extern File.close:function
+extern FILE.open:function
 extern fixed.from_int:function
 extern fixed.from_float:function
 extern fixed.from_string:function
@@ -1642,22 +1971,31 @@ extern __exception_throw:function
 section .data align=16
 __FP_TMP: times 4 dq 0
 __GP_TMP: times 4 dq 0
-extern stdout:data
 extern stdin:data
-extern File:data
+extern stdout:data
+extern stderr:data
+extern signgam:data
+extern __tzname:data
+extern __daylight:data
+extern __timezone:data
+extern tzname:data
+extern daylight:data
+extern timezone:data
+extern __environ:data
+extern FILE:data
 extern fixed:data
 extern string:data
 extern vector:data
 global TTY:data
 TTY:
-dd 56026
+dd 0
 dd 0
 dd 0
 dd 0
 times 32 db 0
 dd 0
 dd 0
-dd 56026
+dd 0
 dd 0
 dd 0
 dd 0
@@ -1707,13 +2045,12 @@ STR1:
 db "",0x1b,"[2J",0x1b,"[H",0
 times 6 db 0
 STR2:
-db "%*s",0
-dw 0
+db "%*s",13,"",0
+db 0
 STR3:
-db "%[|| SCORE: %03 %*L%[ q to exit game. ||%*R",0
-dw 0
+db "|| SCORE: %03 q to exit game. ||",13,"",0
+dd 0
 STR4:
-db "!%[> YOU WIN <%*C!",0
-times 3 db 0
+db "!> YOU WIN <!",0
 FP0:
 dq 0.0250000000

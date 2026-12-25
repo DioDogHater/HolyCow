@@ -1,0 +1,29 @@
+#include "../libc/linux/fcntl.hcw"
+#include "../libc/linux/termios.hcw"
+#include "../libc/linux/unistd.hcw"
+
+module TTY {
+    termios old = termios{};
+    termios new = termios{};
+
+    void unblock_stdin(){
+        int32 flags = fcntl(STDIN_FILENO, F_GETFL) | O_NONBLOCK;
+        fcntl(STDIN_FILENO, F_SETFL, flags);
+    }
+
+    void block_stdin(){
+        int32 flags = fcntl(STDIN_FILENO, F_GETFL) & (~O_NONBLOCK);
+        fcntl(STDIN_FILENO, F_SETFL, flags);
+    }
+
+    void restore_old(){
+        tcsetattr(STDIN_FILENO, TCSANOW, &TTY.old);
+    }
+
+    void raw_input(){
+        tcgetattr(STDIN_FILENO, &TTY.old);
+        TTY.new = TTY.old;
+        cfmakeraw(&TTY.new);
+        tcsetattr(STDIN_FILENO, TCSANOW, &TTY.new);
+    }
+}

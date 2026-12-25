@@ -1,3 +1,4 @@
+#include "defs.hcw"
 
 @cfunc void* memcpy(void* __dest, void* __src, int32 __n);
 @cfunc void* memmove(void* __dest, void* __src, int32 __n);

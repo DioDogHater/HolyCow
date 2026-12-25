@@ -192,7 +192,7 @@ The function stops when no more arguments and no more expressions are provided.
 Normally, the recursion chain will first increment int_idx, float_idx and stack_ptr,
 then will decrement them until they reach their original value.
 */
-static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size_t* stack_ptr, node_var_decl* arg, node_expr* arg_expr){
+static void sysV_load_arg(HC_FILE fptr, node_expr* func_call, size_t* int_idx, size_t* float_idx, size_t* stack_ptr, node_var_decl* arg, node_expr* arg_expr){
     if(!arg && arg_expr){
         print_context_expr("Excess argument", arg_expr);
         fail_gen_expr(fptr);
@@ -217,17 +217,23 @@ static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size
     // Check if no argument is provided
     bool var_arg = arg->type == tk_var_args;
     if((!arg_expr || arg_expr->type == tk_nothing) && !var_arg && !arg->expr){
-        print_context("Expected argument to be provided", arg->var_type);
+        print_context_expr("In function call", func_call);
+        print_context("Expected argument to be provided", arg->identifier);
         fail_gen_expr(fptr);
     }else if(var_arg && !arg_expr){
         // End the recursive algorithm
         gen_clear_reg(fptr, sysV_return_regs[0]);
-        sysV_load_arg(fptr, int_idx, float_idx, stack_ptr, NULL, NULL);
+        sysV_load_arg(fptr, func_call, int_idx, float_idx, stack_ptr, NULL, NULL);
         return;
-    }else if(var_arg && arg_expr->type == tk_nothing){
-        HC_WARN("Cannot give no argument in variable arguments!");
+    }else if(var_arg && arg_expr && arg_expr->type == tk_nothing){
+        print_context_expr("Cannot give no argument in variable arguments!", func_call);
         fail_gen_expr(fptr);
     }
+    if(!arg_expr && !var_arg)
+        arg_expr = arg->expr;
+    node_expr* expr = arg_expr;
+    if(arg_expr->type == tk_nothing)
+        expr = arg->expr;
 
     // Utility variables for structures / unions
     struct_t* stru;
@@ -236,7 +242,7 @@ static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size
     bool stack_passed = false;
 
     // Get the argument's type as well as the expression's type
-    type_t expr_type = typeof_expr(arg_expr);
+    type_t expr_type = typeof_expr(expr);
     type_t arg_type = var_arg ? expr_type : type_from_tk(arg->var_type);
 
     if(var_arg && !expr_type.ptr_depth && expr_type.data != DATA_INT && expr_type.data != DATA_FLOAT){
@@ -272,15 +278,15 @@ static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size
     }
 
     // Recursive call to do next argument before doing this one
-    sysV_load_arg(fptr, int_idx, float_idx, stack_ptr,
+    sysV_load_arg(fptr, func_call, int_idx, float_idx, stack_ptr,
             (var_arg) ? arg : &arg->next->var_decl,
             (arg_expr) ? arg_expr->next : NULL);
 
     // Generate the loading of the argument
     if(arg_type.ptr_depth || arg_type.data == DATA_INT)
-        sysV_load_int_arg(fptr, --(*int_idx), stack_ptr, arg_expr, arg_type);
+        sysV_load_int_arg(fptr, --(*int_idx), stack_ptr, expr, arg_type);
     else if(arg_type.data == DATA_FLOAT){
-        sysV_load_float_arg(fptr, --(*float_idx), stack_ptr, arg_expr, var_arg || arg_type.size == 8);
+        sysV_load_float_arg(fptr, --(*float_idx), stack_ptr, expr, var_arg || arg_type.size == 8);
         if(var_arg && *float_idx < SYSV_XMM_ARGS)
             gen_inc_reg(fptr, sysV_xmm_count);
     }else if(arg_type.data == DATA_STRUCT){
@@ -288,10 +294,10 @@ static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size
         if(stack_passed){
             *stack_ptr -= ALIGN(stru->size, 8);
             gen_load_stack_ptr(fptr, ptr, *stack_ptr);
-            save_struct(fptr, stru, ptr, arg_expr);
+            save_struct(fptr, stru, ptr, expr);
         }else{
             gen_load_global_ptr(fptr, ptr, "__GP_TMP", 8);
-            save_struct(fptr, stru, ptr, arg_expr);
+            save_struct(fptr, stru, ptr, expr);
             if(stru->size > 8){
                 if(xmm_stored[1])
                     gen_loadf_global_offset(fptr, sysV_XMM(--(*float_idx), (stru->size - 8) == 8), "__GP_TMP", 8, 8, (stru->size - 8) == 8);
@@ -309,10 +315,10 @@ static void sysV_load_arg(HC_FILE fptr, size_t* int_idx, size_t* float_idx, size
         if(stack_passed){
             *stack_ptr -= ALIGN(unio->size, 8);
             gen_load_stack_ptr(fptr, ptr, *stack_ptr);
-            save_union(fptr, unio, ptr, arg_expr);
+            save_union(fptr, unio, ptr, expr);
         }else{
             gen_load_global_ptr(fptr, ptr, "__GP_TMP", 8);
-            save_union(fptr, unio, ptr, arg_expr);
+            save_union(fptr, unio, ptr, expr);
             if(unio->size > 8){
                 if(xmm_stored[0]){
                     gen_loadf_global_offset(fptr, sysV_XMM(--(*float_idx), (unio->size - 8) == 8), "__GP_TMP", 8, 8, (unio->size - 8) == 8);
@@ -444,7 +450,7 @@ size_t generate_cfunc_call(HC_FILE fptr, node_expr* expr, func_t* func, reg_t* s
 
     // Load arguments
     size_t stack_sz_before = stack_sz;
-    sysV_load_arg(fptr, &int_count, &float_count, &args_sz, &func->args->var_decl, expr->func.args);
+    sysV_load_arg(fptr, expr, &int_count, &float_count, &args_sz, &func->args->var_decl, expr->func.args);
     func_call_sz += stack_sz - stack_sz_before;
 
     // Call the function

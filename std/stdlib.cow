@@ -22,6 +22,10 @@ class FILE {
             throw STDError.FileError, "FILE.write() : Failed to write from file";
     }
 
+    void flush(){
+        fflush(this);
+    }
+
     FILE* close(){
         fclose(this);
         @return = NULL;
@@ -153,6 +157,33 @@ bool strequal(char* s1, char* s2){
         if(s1 != s2) return false;
     }
     if(s1 || s2) @return = false;
+}
+
+
+double get_seconds(){
+    timespec tp;
+    int32 result = clock_gettime(CLOCK_REALTIME, &tp);
+    if(result)
+        throw STDError.TimeError, "get_seconds() : Failed to get time";
+    @return = tp.tv_sec + (double)(tp.tv_nsec / 1000000000.0);
+}
+
+double get_milliseconds(){
+    timespec tp;
+    int32 result = clock_gettime(CLOCK_REALTIME, &tp);
+    if(result)
+        throw STDError.TimeError, "get_milliseconds() : Failed to get time";
+    @return = (double)(tp.tv_sec * 1000.0 + tp.tv_nsec / 1000000.0);
+}
+
+void wait_seconds(double seconds){
+    timespec tp = timespec{(int64)seconds, (double)(seconds * 1000000000.0) - (int64)seconds};
+    nanosleep(&tp);
+}
+
+void wait_milliseconds(double ms){
+    timespec tp = timespec{ms / 1000, (double)(ms * 1000000.0)};
+    nanosleep(&tp);
 }
 
 

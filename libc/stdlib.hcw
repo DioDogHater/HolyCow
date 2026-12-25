@@ -1,3 +1,5 @@
+#include "defs.hcw"
+
 struct div_t{
 	int32 quot;
 	int32 rem;

@@ -1,6 +1,6 @@
 #include "../std/stdlib.hcw"
-#include "../std/linux/time.hcw"
-#include "../std/linux/TTY.hcw"
+#include "../std/linux_tty.hcw"
+#include "../libc/time.hcw"
 
 // BREAKOUT
 // Will only work on a linux TTY as of now
@@ -40,7 +40,7 @@ module Input {
         Input.x = 0;
 
         char buff[24];
-        int sz = stdin.read(buff, 24);
+        int sz = read(STDIN_FILENO, buff, 24);
         if(sz < 0)
             return;
         char* ptr = buff;
@@ -275,7 +275,6 @@ module Screen {
     void clear(){
         memset(Screen.buff, ' ', Screen.width * Screen.height);
         print("\x1b[2J\x1b[H");
-        stdout.flush();
     }
 
     void print(){
@@ -314,11 +313,11 @@ module Screen {
         // Print the screen row by row
         ptr = Screen.buff;
         repeat(Screen.height){
-            println("%*s", Screen.width, ptr);
+            println("%*s\r", Screen.width, ptr);
             ptr += Screen.width;
         }
         // Print the controls
-        println("%[|| SCORE: %03 %*L%[ q to exit game. ||%*R", Game.score, Screen.width / 2, '=', Screen.width / 2, '=');
+        println("|| SCORE: %03 q to exit game. ||\r", Game.score);
      }
 }
 
@@ -348,11 +347,11 @@ int main(uint argc, char** argv){
         if(Game.score == Blocks.count){
             Screen.clear();
             Screen.print();
-            println("!%[> YOU WIN <%*C!", Screen.width - 2, '-');
+            println("!> YOU WIN <!");
             break;
         }
 
-        sleep(0.025);
+        wait_seconds(0.025);
         Game.frames++;
     }
 

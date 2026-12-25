@@ -84,7 +84,7 @@ vector tokenize(char* str){
             str--;
         }else
             tk = Token.op{ *str };
-        tks.pushback(&tk);
+        tks.append(&tk);
     }
     *@return = tks;
 }
@@ -108,7 +108,8 @@ Expr* parse_term(vector* tks, int* index){
         throw -1, "Expression missing";
     Token* tk = tks.at((*index)++);
     if(tk.type == Token.num){
-        double num = string_to_double(tk.num);
+        double num;
+        sscanf(tk.num, "%f", &num);
         Value* val = malloc(sizeof(Value));
         *val = Value{num};
         @return = val;
@@ -221,7 +222,7 @@ int main(uint argc, char** argv){
 
         try{
             Expr* expr = parse(buffer);
-            println("= %g", expr.eval());
+            println("= %f", expr.eval());
             expr.free();
         }catch(_x, msg)
             println("%s", msg);

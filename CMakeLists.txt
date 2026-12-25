@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 set(CMAKE_C_STANDARD 17)
 
-# set(CMAKE_BUILD_TYPE Debug)
+set(CMAKE_BUILD_TYPE Debug)
 
 # The HCC, Holy Cow Compiler
 project(HolyCowCompiler)
@@ -53,7 +53,7 @@ target_link_libraries(hcc PRIVATE HolyCow)
 
 # Add compiler debug info
 # NOTE Kinda annoying, so remove if not needed
-# target_compile_definitions(hcc PRIVATE COMPILER_DEBUG)
+target_compile_definitions(hcc PRIVATE COMPILER_DEBUG)
 
 # Use --target install
 install(TARGETS hcc DESTINATION bin)
